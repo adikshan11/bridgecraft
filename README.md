@@ -125,8 +125,8 @@ Never set it on the public Render service.
 
 The PDF and PhotoCraft tools hand the work to the official PdfCraft and
 PhotoCraft command-line tools. Skip this step if you only want image and video
-generation. I pin the same releases the hosted Studio runs, PdfCraft 0.21.1 and
-PhotoCraft 0.23.1, because I have checked that their folder limits hold.
+generation. I pin the same releases the hosted Studio runs, PdfCraft 0.23.2 and
+PhotoCraft 0.24.4, because I have checked that their folder limits hold.
 
 Each release is a different file per system. On macOS it's the universal CLI
 zip. On Windows the CLI, `<app>-cli.exe`, ships inside the portable zip (the
@@ -136,16 +136,16 @@ each release's `SHA256SUMS.txt`:
 
 | App | System | File | SHA-256 |
 | --- | --- | --- | --- |
-| PdfCraft 0.21.1 | macOS | `pdfcraft-cli-0.21.1-macos-universal.zip` | `337a9f644744b57e10de41c57366e53c5ccf8840a4d5dc7322b17b9b83fdc2fa` |
-| PdfCraft 0.21.1 | Windows x64 | `pdfcraft-0.21.1-windows-x64-portable.zip` | `dcbcc2ddc019d85cca90a8242d5e4dc380f1ff6bfb6b951a89152d1dbae14cb4` |
-| PdfCraft 0.21.1 | Windows Arm64 | `pdfcraft-0.21.1-windows-arm64-portable.zip` | `fca99edb0b3c0e12b057c0487dbff9585141d478ca3f60e22a50e553f3b2e42a` |
-| PdfCraft 0.21.1 | Linux x86_64 | `pdfcraft-0.21.1-linux-x86_64.tar.gz` | `c2919e9044effde318e66807ad2a21bbb74a9555b3c0b99f9ad0c40cf61ce25e` |
-| PdfCraft 0.21.1 | Linux aarch64 | `pdfcraft-0.21.1-linux-aarch64.tar.gz` | `b08efe416c1da450b04b3e4ec5f0389d71d7580f4398f9eda06d33d04713c770` |
-| PhotoCraft 0.23.1 | macOS | `photocraft-cli-0.23.1-macos-universal.zip` | `a6ecdc6d4add02881642bda0a0b191b4974118651f2ec5641dc71b2c3ff4b752` |
-| PhotoCraft 0.23.1 | Windows x64 | `photocraft-0.23.1-windows-x64-portable.zip` | `6317e764ecfa804227c38079311bea489283ab383ef040c81ef2fd6d86bd60b1` |
-| PhotoCraft 0.23.1 | Windows Arm64 | `photocraft-0.23.1-windows-arm64-portable.zip` | `f02f0e754072836355b4aa8c46496fb0acff18a5fc780084bb4a40a2d9e1ab76` |
-| PhotoCraft 0.23.1 | Linux x86_64 | `photocraft-0.23.1-linux-x86_64.tar.gz` | `4383aef67a07cc370ad250a6ed60015205d3e6c463faf3ff4b0f67b8178ccfc8` |
-| PhotoCraft 0.23.1 | Linux aarch64 | `photocraft-0.23.1-linux-aarch64.tar.gz` | `fcc81c38ae62c72fa9f4fd1ec3d18396493ba261662792d6995cc35905ce71d2` |
+| PdfCraft 0.23.2 | macOS | `pdfcraft-cli-0.23.2-macos-universal.zip` | `f071830bfe1db6511787296131abba08a6ba450a1871da2c10fe7b6377141bf4` |
+| PdfCraft 0.23.2 | Windows x64 | `pdfcraft-0.23.2-windows-x64-portable.zip` | `8ff837be2c27953da6e22eea943915e491352eb0c7e70440850d88712ab17f4d` |
+| PdfCraft 0.23.2 | Windows Arm64 | `pdfcraft-0.23.2-windows-arm64-portable.zip` | `2f9ee816657e644263559555e1b60e68d211f1792ff44b9733aadda7d9430162` |
+| PdfCraft 0.23.2 | Linux x86_64 | `pdfcraft-0.23.2-linux-x86_64.tar.gz` | `82285d45bd9ca450ac4531328d45bb25f1a6063ce9a8ef3e80ca76578ea4857e` |
+| PdfCraft 0.23.2 | Linux aarch64 | `pdfcraft-0.23.2-linux-aarch64.tar.gz` | `77a7de0e073891b60b47f114aca292762fcd98e78b4cdb4eb06fa742284ef5f3` |
+| PhotoCraft 0.24.4 | macOS | `photocraft-cli-0.24.4-macos-universal.zip` | `1d9096c43edf85e2b039dc4fefa22ebe38e2e82eab4e9713f7ea1e2d4b7e7751` |
+| PhotoCraft 0.24.4 | Windows x64 | `photocraft-0.24.4-windows-x64-portable.zip` | `b10ca07faff8d8440e77485ff96b8916c66fc84d09c518c491e388e57fdd6d1f` |
+| PhotoCraft 0.24.4 | Windows Arm64 | `photocraft-0.24.4-windows-arm64-portable.zip` | `a4d13ca7588de0eb344b833ef79c5361de8187fda7b41482ddbee86404b7b35c` |
+| PhotoCraft 0.24.4 | Linux x86_64 | `photocraft-0.24.4-linux-x86_64.tar.gz` | `fccac1da4b04a7e851b205a8dab3c0b7e5ff86dbea2d9a94f361feedb88c5973` |
+| PhotoCraft 0.24.4 | Linux aarch64 | `photocraft-0.24.4-linux-aarch64.tar.gz` | `86d2bbedeaef9adf3ac91459baf2a008b3fe0c82a49c376ef6b8d65a837dcdcb` |
 
 Run the commands for your system once per app. Set `app`, `v` and `sum` (or
 `sums`) from the table first; the PdfCraft values are filled in. Each download
@@ -154,7 +154,7 @@ goes into a new empty folder and is checked before anything is unpacked.
 macOS (the universal zip runs on Intel and Apple Silicon):
 
 ```sh
-app=pdfcraft v=0.21.1 sum=337a9f644744b57e10de41c57366e53c5ccf8840a4d5dc7322b17b9b83fdc2fa
+app=pdfcraft v=0.23.2 sum=f071830bfe1db6511787296131abba08a6ba450a1871da2c10fe7b6377141bf4
 dl=$(mktemp -d)
 curl -fL "https://github.com/storytold/$app/releases/download/v$v/$app-cli-$v-macos-universal.zip" \
   -o "$dl/$app.zip"
@@ -172,11 +172,11 @@ it doesn't.
 Linux:
 
 ```sh
-app=pdfcraft v=0.21.1
+app=pdfcraft v=0.23.2
 arch=$(uname -m)  # x86_64 or aarch64
 case "$arch" in
-  x86_64) sum=c2919e9044effde318e66807ad2a21bbb74a9555b3c0b99f9ad0c40cf61ce25e ;;
-  aarch64) sum=b08efe416c1da450b04b3e4ec5f0389d71d7580f4398f9eda06d33d04713c770 ;;
+  x86_64) sum=82285d45bd9ca450ac4531328d45bb25f1a6063ce9a8ef3e80ca76578ea4857e ;;
+  aarch64) sum=77a7de0e073891b60b47f114aca292762fcd98e78b4cdb4eb06fa742284ef5f3 ;;
 esac
 dl=$(mktemp -d)
 curl -fL "https://github.com/storytold/$app/releases/download/v$v/$app-$v-linux-$arch.tar.gz" \
@@ -191,10 +191,10 @@ install -m 755 "$dl/$app-$v-linux-$arch/bin/$app-cli" "$dest/$app-cli"
 Windows:
 
 ```powershell
-$app = "pdfcraft"; $v = "0.21.1"
+$app = "pdfcraft"; $v = "0.23.2"
 $sums = @{
-  x64   = "dcbcc2ddc019d85cca90a8242d5e4dc380f1ff6bfb6b951a89152d1dbae14cb4"
-  arm64 = "fca99edb0b3c0e12b057c0487dbff9585141d478ca3f60e22a50e553f3b2e42a"
+  x64   = "8ff837be2c27953da6e22eea943915e491352eb0c7e70440850d88712ab17f4d"
+  arm64 = "2f9ee816657e644263559555e1b60e68d211f1792ff44b9733aadda7d9430162"
 }
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
 $name = "$app-$v-windows-$arch-portable"
@@ -569,17 +569,17 @@ Eleven apps are included:
 
 | App | What it does | File types |
 | --- | --- | --- |
-| WordCraft 0.18.1 | Documents | docx, doc, odt, rtf, md, txt, tex; exports PDF, PNG |
-| DeckCraft 0.18.1 | Presentations | pptx, .deckcraft; exports PDF, PNG, JPEG |
-| PdfCraft 0.21.1 | PDF editing, forms, redaction, OCR, accessibility | pdf; exports docx, pptx, txt, images |
-| PhotoCraft 0.23.1 | Photo editing | png, jpg, webp, gif, bmp, tiff, psd, .pcraft |
-| VectorCraft 0.24.1 | Vector art (always started with `--headless`) | .vectorcraft, pdf, ai, png, jpg |
-| DesignCraft 0.20.1 | Page layout | .designcraft, idml, images; exports PDF, PNG |
-| FigCraft 0.18.1 | Interface design | .figcraft, .fig, images; exports PNG, JPG, PDF, WebP |
-| SoundCraft 0.20.1 | Audio editing and mixing | .scraft, wav, aiff, flac, mp3, ogg, m4a, mid; bounces WAV, AIFF, FLAC |
-| EffectCraft 0.24.1 | Motion graphics | .ecproj, images, video, wav; renders PNG frames |
-| TextureCraft 0.6.1 | 3D texture painting | .tcraft, .mcmat, obj, glb, gltf, fbx, images; exports textures |
-| MaterialCraft 0.4.1 | Procedural materials | .sbs, .mcmat, .mcraft, images; exports texture maps |
+| WordCraft 0.20.2 | Documents | docx, doc, odt, rtf, md, txt, tex; exports PDF, PNG |
+| DeckCraft 0.20.0 | Presentations | pptx, .deckcraft; exports PDF, PNG, JPEG |
+| PdfCraft 0.23.2 | PDF editing, forms, redaction, OCR, accessibility | pdf; exports docx, pptx, txt, images |
+| PhotoCraft 0.24.4 | Photo editing | png, jpg, webp, gif, bmp, tiff, psd, .pcraft |
+| VectorCraft 0.25.3 | Vector art (always started with `--headless`) | .vectorcraft, pdf, ai, png, jpg |
+| DesignCraft 0.22.0 | Page layout | .designcraft, idml, images; exports PDF, PNG |
+| FigCraft 0.20.0 | Interface design | .figcraft, .fig, images; exports PNG, JPG, PDF, WebP |
+| SoundCraft 0.21.0 | Audio editing and mixing | .scraft, wav, aiff, flac, mp3, ogg, m4a, mid; bounces WAV, AIFF, FLAC |
+| EffectCraft 0.26.0 | Motion graphics | .ecproj, images, video, wav; renders PNG frames |
+| TextureCraft 0.7.2 | 3D texture painting | .tcraft, .mcmat, obj, glb, gltf, fbx, images; exports textures |
+| MaterialCraft 0.5.0 | Procedural materials | .sbs, .mcmat, .mcraft, images; exports texture maps |
 
 Each session runs its app as a separate process that can't read the server's memory or
 environment, can't gain privileges, and has no network where the host allows that. `/status`
