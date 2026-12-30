@@ -202,7 +202,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(b'<h3 class="app-group-title">' + heading + b"</h3>", response.data)
         self.assertNotIn(b"Hosted, nightly build", response.data)
         self.assertNotIn(b"Not hosted yet", response.data)
-        self.assertEqual(response.data.count(b'class="is-unhosted"'), 5)
+        self.assertEqual(response.data.count(b'class="is-unhosted"'), 11)
         self.assertIn(b'href="https://github.com/storytold/lightcraft"', response.data)
         # Privacy is a footer link, not a homepage section; footer links carry no arrows.
         self.assertNotIn(b'id="privacy"', response.data)
