@@ -225,8 +225,6 @@
               <span class="app-kind">{{ item.status }}</span>
               <span class="app-prs">
                 {% for pr in item.pr_links %}<a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} {{ pr.kind }} {{ pr.number }}">#{{ pr.number }}</a>{% endfor %}
-                <a href="{{ item.repo_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} source repository">Source</a>
-                <a href="{{ item.releases_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} releases">Releases</a>
               </span>
             </div>
           </li>
