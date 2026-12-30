@@ -178,7 +178,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'href="https://discord.gg/artcraft"', response.data)
         # Each app I can't host yet links the upstream pull requests or issues.
         for pr in (b"filmcraft/pull/4289", b"filmcraft/pull/1657", b"lightcraft/pull/3744",
-                   b"gridcraft/pull/2739", b"gridcraft/pull/5279", b"stencilcraft/pull/332",
+                   b"gridcraft/pull/2739", b"gridcraft/pull/6090", b"stencilcraft/pull/332",
                    b"craft-anything/pull/3395", b"craft-anything/issues/833"):
             self.assertIn(b'href="https://github.com/storytold/' + pr + b'"', response.data)
         self.assertIn(b"/static/site.js", response.data)

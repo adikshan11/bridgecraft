@@ -144,7 +144,8 @@ studio = MCPServer(
     website_url=SITE_URL,
     icons=[
         Icon(src=f"{SITE_URL}/static/bridgecraft-512.png", mimeType="image/png", sizes=["512x512"]),
-        Icon(src=f"{SITE_URL}/static/bridgecraft.svg", mimeType="image/svg+xml"),
+        Icon(src=f"{SITE_URL}/static/bridgecraft-32.png", mimeType="image/png", sizes=["32x32"]),
+        Icon(src=f"{SITE_URL}/static/bridgecraft.svg", mimeType="image/svg+xml", sizes=["any"]),
     ],
     version="1.0.0",
     instructions=STUDIO_INSTRUCTIONS,
