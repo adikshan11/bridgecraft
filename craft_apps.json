@@ -396,7 +396,7 @@
     {
       "name": "anicraft",
       "title": "AniCraft",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "description": "2D vector animation: stage, timeline, layers, keyframes, tweens and symbols, exported to PNG, GIF, WebP, MP4 or WebM.",
       "website": "https://github.com/storytold/anicraft",
       "extensions": [
@@ -414,10 +414,10 @@
         "file.export_plugin"
       ],
       "sha256": {
-        "x86_64": "c83b78c1293bf37920aefe8bdca4443cf1d53fec450499872fc7fe5243eb114d",
-        "aarch64": "3244bd8b26ffd96602559524a9f3a068777a0f421ce870d5c57dd578a6d30e82"
+        "x86_64": "6a52dcea6c424e83358e5d116d1f7a8abfaa8e0a10355dd36e478f97fc484f29",
+        "aarch64": "0de3c80b1054664804dc268fc2df2bc4cf16ec3671eb606689c5865aad2ccf6d"
       },
-      "confinement_checked": "2026-12-30, 0.3.0 macos-universal, scripts/escape_checks.py: 1760 attempts through 0 tools and 109 engine commands, 0 reached outside the roots; Linux check pending CI"
+      "confinement_checked": "2026-12-30, 0.4.0 linux-x86_64, scripts/escape_checks.py: 1859 attempts through 0 tools and 118 engine commands, 0 reached outside the roots"
     }
   ]
 }
