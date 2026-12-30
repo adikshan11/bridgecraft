@@ -34,9 +34,9 @@ NOT_HOSTED_APPS = [
     {"name": "stencilcraft", "title": "StencilCraft", "short": "Waiting for next release",
      "reason": "Its folder lock merged after v0.1.1. I'll test it once the next release ships.",
      "prs": [332]},
-    {"name": "craft-anything", "title": "Craft Anything", "short": "Folder lock in review",
-     "reason": "It runs commands, installs tools and opens websites for one person on their own computer. "
-               "Folder confinement is in review upstream.",
+    {"name": "craft-anything", "title": "Craft Anything", "short": "Waiting for next release",
+     "reason": "Its folder lock merged after v0.7.0. It also runs commands, installs tools and opens websites, "
+               "so I'll test it once the next release ships.",
      "prs": [3395], "issues": [833]},
 ]
 for _app in NOT_HOSTED_APPS:
@@ -86,10 +86,12 @@ RELATED_PROJECTS = [
     {
         "name": "solidcraft",
         "title": "SolidCraft",
-        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock not verified",
+        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock in review",
         "repo_url": "https://github.com/Tangency-Labs/SolidCraft",
         "releases_url": "https://github.com/Tangency-Labs/SolidCraft/releases",
-        "pr_links": [],
+        "pr_links": [
+            {"number": 44817, "kind": "pull request", "url": "https://github.com/Tangency-Labs/SolidCraft/pull/44817"},
+        ],
     },
     {
         "name": "mailcraft",

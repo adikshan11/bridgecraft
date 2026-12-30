@@ -604,14 +604,13 @@ shared server:
   The fixes are open upstream
   ([filmcraft#4289](https://github.com/storytold/filmcraft/pull/4289),
   [lightcraft#3744](https://github.com/storytold/lightcraft/pull/3744)).
-- **GridCraft 0.20.0 and StencilCraft 0.1.1** had folder locks merged after those
-  releases ([gridcraft#2739](https://github.com/storytold/gridcraft/pull/2739),
-  [stencilcraft#332](https://github.com/storytold/stencilcraft/pull/332)); they
-  will be tested once their next releases ship.
-- **Craft Anything 0.7.0** runs commands, installs engines and opens websites for
-  one person on their own computer. Folder confinement is in review in
-  [storytold/craft-anything#3395](https://github.com/storytold/craft-anything/pull/3395)
-  ([#833](https://github.com/storytold/craft-anything/issues/833)).
+- **GridCraft 0.20.0, StencilCraft 0.1.1 and Craft Anything 0.7.0** had folder locks
+  merged after those releases
+  ([gridcraft#2739](https://github.com/storytold/gridcraft/pull/2739),
+  [stencilcraft#332](https://github.com/storytold/stencilcraft/pull/332),
+  [craft-anything#3395](https://github.com/storytold/craft-anything/pull/3395));
+  they will be tested once their next releases ship. Craft Anything also runs
+  commands, installs engines and opens websites, so it needs that checked too.
 - **FontCraft 0.2.0** is a desktop font manager with no MCP server yet.
 - Shared confinement crate work (`craft-confine`) is open in
   [storytold/craft-libs#12912](https://github.com/storytold/craft-libs/pull/12912).

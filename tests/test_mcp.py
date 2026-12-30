@@ -188,6 +188,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(name, APP_ICONS)
             self.assertIn(f"/static/app-icons/{name}.png".encode(), response.data)
         self.assertIn(b'href="https://github.com/storytold/loopcraft/pull/700"', response.data)
+        self.assertIn(b'href="https://github.com/Tangency-Labs/SolidCraft/pull/44817"', response.data)
         self.assertIn(b"/static/site.js", response.data)
         self.assertIn(b'href="/status"', response.data)
         # One example from every hosted app, made by the apps themselves.
