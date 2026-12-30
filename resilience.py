@@ -17,6 +17,8 @@ import time
 # Paths that hold a connection open or must always answer: they are never shed for load.
 HEALTH_PATH = "/health"
 LONG_LIVED_PREFIXES = ("/mcp", "/studio", "/.well-known/oauth-protected-resource")
+# Matched exactly: /edit is routed only at this path, so /editx must still be counted.
+LONG_LIVED_PATHS = ("/edit",)
 MAX_TRACKED_CLIENTS = 10_000
 
 
@@ -193,7 +195,8 @@ def load_guard(inner, *, limit=None, window=None, max_inflight=None, header_name
         if wait:
             await _refuse(send, 429, wait, "Too many requests from this address. Try again shortly.")
             return
-        counted = not scope.get("path", "").startswith(LONG_LIVED_PREFIXES)
+        path = scope.get("path", "")
+        counted = path not in LONG_LIVED_PATHS and not path.startswith(LONG_LIVED_PREFIXES)
         if counted:
             if inflight >= cap:
                 await _refuse(send, 503, 2, "The server is busy. Try again in a moment.")

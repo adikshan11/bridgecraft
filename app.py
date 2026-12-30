@@ -415,13 +415,16 @@ def end_account():
     """Disconnect and account close both delete the grant and the user's files now."""
     import connector_auth
     from media_storage import user_id_for
-    from studio_mcp import _verifier, storage
+    from studio_mcp import _edit_verifier, _verifier, storage
 
     header = http_request.headers.get("Authorization", "")
     scheme, _, value = header.partition(" ")
     if scheme.lower() != "bearer" or not value.strip() or _verifier is None:
         return jsonify({"error": "Sign in required."}), 401
+    # /studio and /edit issue tokens for different audiences over the same files.
     access = _verifier.verify_connector_token(value.strip())
+    if access is None and _edit_verifier is not None:
+        access = _edit_verifier.verify_connector_token(value.strip())
     if access is None or not access.subject:
         return jsonify({"error": "Sign in required."}), 401
     user = user_id_for((access.claims or {}).get("iss", ""), access.subject)
