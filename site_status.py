@@ -86,10 +86,12 @@ RELATED_PROJECTS = [
     {
         "name": "solidcraft",
         "title": "SolidCraft",
-        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock not verified",
+        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock in review",
         "repo_url": "https://github.com/Tangency-Labs/SolidCraft",
         "releases_url": "https://github.com/Tangency-Labs/SolidCraft/releases",
-        "pr_links": [],
+        "pr_links": [
+            {"number": 44817, "kind": "pull request", "url": "https://github.com/Tangency-Labs/SolidCraft/pull/44817"},
+        ],
     },
     {
         "name": "mailcraft",
