@@ -384,6 +384,7 @@ class RequestPathTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(state.get("ended_at"))
 
     def test_account_route_deletes_files_for_the_connector_audience_only(self):
+        """Accept /studio and /edit tokens for account cleanup and refuse other audiences."""
         from app import app
 
         user = user_id_for(ISSUER, "user-1")

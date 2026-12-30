@@ -187,6 +187,7 @@ def load_guard(inner, *, limit=None, window=None, max_inflight=None, header_name
     inflight = 0
 
     async def guarded(scope, receive, send):
+        """Rate limit each request and shed website requests over the in-flight cap."""
         nonlocal inflight
         if scope["type"] != "http" or scope.get("path") == HEALTH_PATH:
             await inner(scope, receive, send)
