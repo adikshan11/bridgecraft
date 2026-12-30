@@ -28,11 +28,11 @@ NOT_HOSTED_APPS = [
      "prs": [4289, 1657], "group": "review"},
     {"name": "lightcraft", "title": "LightCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
      "prs": [3744], "group": "review"},
-    {"name": "gridcraft", "title": "GridCraft", "short": "Waiting for next release", "group": "waiting",
+    {"name": "gridcraft", "title": "GridCraft", "short": "No Linux build with the lock until the next release", "group": "waiting",
      "reason": "Its folder lock merged after v0.20.0, and fail-closed startup is in review. Its nightly builds have the lock, "
                "but they don't include the command-line build I'd host. I'll host it once a release ships one.",
      "prs": [2739, 6090]},
-    {"name": "stencilcraft", "title": "StencilCraft", "short": "Waiting for next release", "group": "waiting",
+    {"name": "stencilcraft", "title": "StencilCraft", "short": "No Linux build with the lock until the next release", "group": "waiting",
      "reason": "Its folder lock merged after v0.1.1. Its nightly builds have the lock, but they don't include the "
                "command-line build I'd host. I'll host it once a release ships one.",
      "prs": [332]},
