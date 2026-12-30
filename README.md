@@ -576,7 +576,7 @@ Thirteen apps are included:
 | TextureCraft 0.7.4 | 3D texture painting | .tcraft, .mcmat, obj, glb, gltf, fbx, images; exports textures |
 | MaterialCraft 0.5.0 | Procedural materials | .sbs, .mcmat, .mcraft, images; exports texture maps |
 | CADCraft 0.22.1 | 2D CAD drafting (always started with `--headless`) | dwg, dxf; exports PDF, PNG |
-| AniCraft 0.3.0 | 2D vector animation | .anicraft, .fla, png, gif, webp, mp4, webm |
+| AniCraft 0.4.0 | 2D vector animation | .anicraft, .fla, png, gif, webp, mp4, webm |
 
 Each session runs its app as a separate process that can't read the server's memory or
 environment, can't gain privileges, and has no network where the host allows that. `/status`
