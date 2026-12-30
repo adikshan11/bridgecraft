@@ -57,7 +57,6 @@ RELATED_PROJECTS = [
         "title": "ArtCraft Launcher",
         "status": "Installs and updates Craft apps locally · latest stable v0.21.3",
         "repo_url": "https://github.com/storytold/craft-launcher",
-        "releases_url": "https://github.com/storytold/craft-launcher/releases/latest",
         "pr_links": [],
     },
     {
@@ -66,7 +65,6 @@ RELATED_PROJECTS = [
         "title": "FontCraft",
         "status": "ArtCraft font manager · v0.2.0; desktop app with no MCP server yet",
         "repo_url": "https://github.com/storytold/fontcraft",
-        "releases_url": "https://github.com/storytold/fontcraft/releases/latest",
         "pr_links": [],
     },
     {
@@ -75,7 +73,6 @@ RELATED_PROJECTS = [
         "title": "LoopCraft",
         "status": "ArtCraft pattern music studio · in development, no stable release yet; folder lock in review",
         "repo_url": "https://github.com/storytold/loopcraft",
-        "releases_url": "https://github.com/storytold/loopcraft/releases",
         "pr_links": [
             {"number": 700, "kind": "pull request", "url": "https://github.com/storytold/loopcraft/pull/700"},
         ],
@@ -86,7 +83,6 @@ RELATED_PROJECTS = [
         "title": "BoxCraft",
         "status": "ArtCraft virtual machine manager · in development, no stable release yet",
         "repo_url": "https://github.com/storytold/boxcraft",
-        "releases_url": "https://github.com/storytold/boxcraft/releases",
         "pr_links": [],
     },
     {
@@ -95,7 +91,6 @@ RELATED_PROJECTS = [
         "title": "SolidCraft",
         "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock in review",
         "repo_url": "https://github.com/Tangency-Labs/SolidCraft",
-        "releases_url": "https://github.com/Tangency-Labs/SolidCraft/releases",
         "pr_links": [
             {"number": 44817, "kind": "pull request", "url": "https://github.com/Tangency-Labs/SolidCraft/pull/44817"},
         ],
@@ -106,7 +101,6 @@ RELATED_PROJECTS = [
         "title": "MailCraft",
         "status": "Community email client in ArtCraft Launcher · latest stable v0.19.0",
         "repo_url": "https://github.com/UCSLabs/mailcraft",
-        "releases_url": "https://github.com/UCSLabs/mailcraft/releases/latest",
         "pr_links": [],
     },
 ]
