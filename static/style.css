@@ -1248,16 +1248,12 @@ section[id] {
   color: var(--muted);
 }
 
-.app-grid-off {
-  grid-template-columns: repeat(5, 1fr);
-}
-
-.app-grid-off .app-cell img {
+.app-grid li.is-unhosted .app-cell img {
   opacity: 0.45;
   filter: grayscale(1);
 }
 
-.app-grid-off .app-name:hover {
+.app-grid li.is-unhosted .app-name:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1282,7 +1278,7 @@ section[id] {
   justify-content: start;
 }
 
-.app-grid-off .app-kind {
+.app-grid li.is-unhosted .app-kind {
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1924,10 +1920,6 @@ a.status-name:hover {
     border-bottom: 0;
   }
 
-  .app-grid-off {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .status-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1997,10 +1989,6 @@ a.status-name:hover {
 
   .plate figcaption {
     font-size: 9px;
-  }
-
-  .app-grid-off {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .status {

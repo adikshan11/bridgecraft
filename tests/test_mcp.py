@@ -128,6 +128,34 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
                 ],
             )
 
+    def test_every_unhosted_card_is_greyed(self):
+        """Grey each card for an app Studio does not host, the other projects included."""
+        from app import app
+        from site_status import NOT_HOSTED_APPS, RELATED_PROJECTS
+
+        page = app.test_client().get("/").get_data(as_text=True)
+        self.assertEqual(page.count('<li class="is-unhosted">'), len(NOT_HOSTED_APPS) + len(RELATED_PROJECTS))
+
+    def test_site_groups_sort_every_card_by_status(self):
+        """Check each card lands in one status group and empty groups are dropped."""
+        from site_status import NOT_HOSTED_APPS, RELATED_PROJECTS, site_groups
+
+        hosted = [{"name": "wordcraft", "title": "WordCraft", "version": "0.22.0"},
+                  {"name": "gridcraft", "title": "GridCraft", "version": "0.20.0-nightly.20261230.1.gabc"}]
+        groups = site_groups(hosted, NOT_HOSTED_APPS, RELATED_PROJECTS)
+        self.assertEqual([group["title"] for group in groups], [
+            "Hosted, stable release", "Hosted, nightly build", "Folder lock in review",
+            "Waiting for a release", "Other tools not hosted"])
+        names = {group["id"]: [card["name"] for card in group["cards"]] for group in groups}
+        self.assertEqual(names["hosted"], ["wordcraft"])
+        self.assertEqual(names["nightly"], ["gridcraft"])
+        self.assertEqual(names["review"], ["filmcraft", "lightcraft", "loopcraft", "solidcraft"])
+        self.assertEqual(names["waiting"], ["gridcraft", "stencilcraft", "craft-anything"])
+        self.assertEqual(names["other"], ["craft-launcher", "fontcraft", "boxcraft", "mailcraft"])
+        # A group with no cards is left out of the page.
+        without_nightly = site_groups(hosted[:1], NOT_HOSTED_APPS, RELATED_PROJECTS)
+        self.assertNotIn("Hosted, nightly build", [group["title"] for group in without_nightly])
+
     @patch(
         "app.list_projects",
         return_value=[
@@ -168,7 +196,13 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(app + b" (not hosted yet)", response.data)
         self.assertEqual(response.data.count(b'<li style="--i: '), 18)
         self.assertEqual(response.data.count(b'class="is-off"'), 5)
-        self.assertIn(b"<h3 class=\"app-group-title\">Not hosted yet</h3>", response.data)
+        # Cards sit in five status groups; a group with no cards is left out (none is hosted as a nightly yet).
+        for heading in (b"Hosted, stable release", b"Folder lock in review", b"Waiting for a release",
+                        b"Other tools not hosted"):
+            self.assertIn(b'<h3 class="app-group-title">' + heading + b"</h3>", response.data)
+        self.assertNotIn(b"Hosted, nightly build", response.data)
+        self.assertNotIn(b"Not hosted yet", response.data)
+        self.assertEqual(response.data.count(b'class="is-unhosted"'), 11)
         self.assertIn(b'href="https://github.com/storytold/lightcraft"', response.data)
         # Privacy is a footer link, not a homepage section; footer links carry no arrows.
         self.assertNotIn(b'id="privacy"', response.data)
