@@ -433,6 +433,7 @@ def import_chat_files(files: Annotated[list[ChatFile], Field(min_length=1, max_l
     user = current_user()
 
     def body():
+        """Copy the attached files into the user’s library."""
         _check_quota(user, 0)
         items = []
         for file in files:
