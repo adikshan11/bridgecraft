@@ -156,14 +156,15 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'class="flip-mark" src="/static/app-icons/artcraft.svg?v=', response.data)
         self.assertIn(b'class="flip"', response.data)
         for app in (b"WordCraft", b"DeckCraft", b"PdfCraft", b"PhotoCraft", b"VectorCraft",
-                    b"DesignCraft", b"FigCraft", b"SoundCraft", b"EffectCraft", b"TextureCraft", b"MaterialCraft"):
+                    b"DesignCraft", b"FigCraft", b"SoundCraft", b"EffectCraft", b"TextureCraft",
+                    b"MaterialCraft", b"CADCraft", b"AniCraft"):
             self.assertIn(app, response.data)
         wordcraft = next(entry for entry in json.loads(Path("craft_apps.json").read_text())["apps"] if entry["name"] == "wordcraft")
         self.assertIn(f"v{wordcraft['version']}".encode(), response.data)
-        # All 16 Craft apps are on the plate and in the grid; the unhosted ones say why.
-        for app in (b"FilmCraft", b"CADCraft", b"GridCraft", b"LightCraft", b"Craft Anything"):
+        # All 18 Craft apps are on the plate and in the grid; the unhosted ones say why.
+        for app in (b"FilmCraft", b"LightCraft", b"GridCraft", b"StencilCraft", b"Craft Anything"):
             self.assertIn(app + b" (not hosted yet)", response.data)
-        self.assertEqual(response.data.count(b'<li style="--i: '), 16)
+        self.assertEqual(response.data.count(b'<li style="--i: '), 18)
         self.assertEqual(response.data.count(b'class="is-off"'), 5)
         self.assertIn(b"<h3 class=\"app-group-title\">Not hosted yet</h3>", response.data)
         self.assertIn(b'href="https://github.com/storytold/lightcraft"', response.data)
@@ -175,22 +176,25 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"data-theme-toggle", response.data)
         self.assertIn(b'aria-label="Source code on GitHub"', response.data)
         self.assertIn(b'href="https://discord.gg/artcraft"', response.data)
-        # Each app I can't host yet links the open upstream pull requests that would fix it.
-        for pr in (b"filmcraft/pull/1657", b"cadcraft/pull/1904", b"gridcraft/pull/480",
-                   b"gridcraft/pull/2739", b"gridcraft/pull/2857", b"lightcraft/pull/2176",
-                   b"craft-anything/issues/833"):
+        # Each app I can't host yet links the upstream pull requests or issues.
+        for pr in (b"filmcraft/pull/4289", b"filmcraft/pull/1657", b"lightcraft/pull/3744",
+                   b"gridcraft/pull/2739", b"gridcraft/pull/5279", b"stencilcraft/pull/332",
+                   b"craft-anything/pull/3395", b"craft-anything/issues/833"):
             self.assertIn(b'href="https://github.com/storytold/' + pr + b'"', response.data)
         self.assertIn(b"/static/site.js", response.data)
         self.assertIn(b'href="/status"', response.data)
         # One example from every hosted app, made by the apps themselves.
         for sample in (b"deck-chart.png", b"report.png", b"pdf-draft.png", b"flyer.png", b"badge.png",
                        b"post.png", b"screen.png", b"jingle-wave.png", b"jingle.mp3",
-                       b"motion-title.png", b"material-brick.png", b"texture-brick.png"):
+                       b"motion-title.png", b"material-brick.png", b"texture-brick.png",
+                       b"cad-plan.png", b"animation-frame.png"):
             self.assertIn(b"/static/showcase/" + sample, response.data)
         self.assertIn(b'href="https://github.com/storytold/figcraft"', response.data)
         # Limits and status are stated plainly.
-        self.assertIn(b"FilmCraft, CADCraft, GridCraft and LightCraft", response.data)
+        self.assertIn(b"FilmCraft, LightCraft, GridCraft, StencilCraft and Craft Anything", response.data)
         self.assertIn(b"Up to 500 MB each and 5 GB per account.", response.data)
+        self.assertIn(b"Antigravity", response.data)
+        self.assertIn(b'id="panel-antigravity"', response.data)
         # The disclaimer sits in the footer, not under the hero.
         hero, footer = response.data.split(b'<footer class="footer">', 1)
         self.assertIn(b"Built and run by Adithya Shankaran. Not an official Storytold or ArtCraft product.", footer)
@@ -258,7 +262,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         for app in (b"WordCraft", b"SoundCraft", b"EffectCraft", b"LightCraft"):
             self.assertIn(app, response.data)
         self.assertIn(b"Not hosted. Its command-line build", response.data)
-        self.assertIn(b'href="https://github.com/storytold/cadcraft/pull/1904"', response.data)
+        self.assertIn(b'href="https://github.com/storytold/filmcraft/pull/4289"', response.data)
         self.assertIn(b'data-theme-toggle', response.data)
 
     @patch.dict(os.environ, {"RENDER": "true", "RENDER_GIT_COMMIT": "abcdef1234567", "OAUTH_ISSUER": "",
@@ -284,7 +288,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         # The apps aren't installed in the test environment, which on Render is a fault.
         self.assertEqual(rows["WordCraft"]["health"], "error")
         self.assertEqual(rows["FilmCraft"]["health"], "off")
-        self.assertEqual(len(data["apps"]), 16)
+        self.assertEqual(len(data["apps"]), 18)
         self.assertEqual(data["overall"], "error")
         body = response.get_data(as_text=True).lower()
         for secret in ("key", "token", "secret", "password", "bucket", "/opt/craft"):

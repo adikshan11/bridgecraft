@@ -31,6 +31,16 @@ def release_info(**versions):
     }}}
 
 
+def catalog_toml(**versions):
+    blocks = []
+    for name, version in versions.items():
+        blocks.append(
+            f'[[apps]]\nid = "{name}"\n[apps.releases.stable]\n'
+            f'version = "{version}"\npublished_at = "2026-12-23T00:00:00Z"\n'
+        )
+    return "\n".join(blocks)
+
+
 class ReleaseListTests(unittest.TestCase):
     def setUp(self):
         for store in (release_watch._cache, release_watch._thread):
@@ -41,6 +51,16 @@ class ReleaseListTests(unittest.TestCase):
         data = release_info(wordcraft="0.15.1", deckcraft="../../etc", pdfcraft="1.0-rc1")
         data["release_info"]["apps"]["photocraft"] = {"latest_release": None}
         self.assertEqual(list(release_watch.parse_release_info(data)), ["wordcraft"])
+
+    def test_parse_catalog_toml_keeps_only_valid_stable_releases(self):
+        text = (
+            catalog_toml(WordCraft="0.22.0", deckcraft="../../etc", pdfcraft="1.0-rc1")
+            + '\n[[apps]]\nid = "loopcraft"\n[apps.releases]\n'
+            + '\n[[apps]]\nid = "bad"\n[apps.releases.stable]\nversion = 123\n'
+        )
+        parsed = release_watch.parse_catalog_toml(text)
+        self.assertEqual(list(parsed), ["wordcraft"])
+        self.assertEqual(parsed["wordcraft"]["version"], "0.22.0")
 
     def test_versions_compare_as_numbers(self):
         behind = release_watch.compare({"a": "0.9.0"}, {"a": {"version": "0.10.0", "published_at": None}}, NOW)
@@ -55,38 +75,45 @@ class ReleaseListTests(unittest.TestCase):
             self.assertEqual(result["overdue"], overdue)
 
     def test_an_app_missing_from_the_list_asks_github(self):
-        def fake(url, headers=None):
-            if "storyteller" in url:
-                return release_info(wordcraft="0.15.1")
-            self.assertIn("storytold/texturecraft", url)
-            return {"tag_name": "v0.3.0", "published_at": "2026-11-03T00:00:00Z"}
+        def fake_text(url, headers=None):
+            self.assertEqual(url, release_watch.CATALOG_URL)
+            return catalog_toml(wordcraft="0.22.0")
 
-        with patch.object(release_watch, "_get_json", fake):
+        def fake_json(url, headers=None):
+            self.assertIn("storytold/texturecraft", url)
+            return {"tag_name": "v0.7.4", "published_at": "2026-12-18T00:00:00Z"}
+
+        with patch.object(release_watch, "_get_text", fake_text), patch.object(release_watch, "_get_json", fake_json):
             found = release_watch.fetch_latest(["wordcraft", "texturecraft"])
-        self.assertEqual(found["texturecraft"]["version"], "0.3.0")
+        self.assertEqual(found["wordcraft"]["version"], "0.22.0")
+        self.assertEqual(found["texturecraft"]["version"], "0.7.4")
+
+    def test_a_catalog_error_falls_back_to_github(self):
+        def fake_json(url, headers=None):
+            self.assertIn("storytold/wordcraft", url)
+            return {"tag_name": "v0.22.0", "published_at": "2026-12-23T00:00:00Z"}
+
+        with patch.object(release_watch, "_get_text", side_effect=OSError("404")), \
+             patch.object(release_watch, "_get_json", fake_json):
+            found = release_watch.fetch_latest(["wordcraft"])
+        self.assertEqual(found["wordcraft"]["version"], "0.22.0")
 
     def test_a_rate_limited_api_falls_back_to_the_release_page(self):
-        def fake(url, headers=None):
-            if "storyteller" in url:
-                return release_info(wordcraft="0.15.1")
-            raise OSError("rate limited")
-
         redirected = MagicMock()
-        redirected.__enter__.return_value.geturl.return_value = "https://github.com/storytold/figcraft/releases/tag/v0.15.0"
-        with patch.object(release_watch, "_get_json", fake), patch.object(release_watch.request, "urlopen", return_value=redirected):
+        redirected.__enter__.return_value.geturl.return_value = "https://github.com/storytold/figcraft/releases/tag/v0.21.0"
+        with patch.object(release_watch, "_get_text", return_value=catalog_toml(wordcraft="0.22.0")), \
+             patch.object(release_watch, "_get_json", side_effect=OSError("rate limited")), \
+             patch.object(release_watch.request, "urlopen", return_value=redirected):
             found = release_watch.fetch_latest(["figcraft"])
-        self.assertEqual(found["figcraft"], {"version": "0.15.0", "published_at": None})
+        self.assertEqual(found["figcraft"], {"version": "0.21.0", "published_at": None})
 
     def test_a_release_page_with_no_tag_gives_no_answer(self):
-        def fake(url, headers=None):
-            if "storyteller" in url:
-                return release_info(wordcraft="0.15.1")
-            raise OSError("rate limited")
-
         # With no release, GitHub stays on the /releases page.
         stayed = MagicMock()
         stayed.__enter__.return_value.geturl.return_value = "https://github.com/storytold/figcraft/releases"
-        with patch.object(release_watch, "_get_json", fake), patch.object(release_watch.request, "urlopen", return_value=stayed):
+        with patch.object(release_watch, "_get_text", return_value=catalog_toml(wordcraft="0.22.0")), \
+             patch.object(release_watch, "_get_json", side_effect=OSError("rate limited")), \
+             patch.object(release_watch.request, "urlopen", return_value=stayed):
             self.assertEqual(list(release_watch.fetch_latest(["wordcraft", "figcraft"])), ["wordcraft"])
 
     def test_an_app_with_no_answer_keeps_its_last_one(self):
@@ -101,17 +128,19 @@ class ReleaseListTests(unittest.TestCase):
 
         def good(url, headers=None):
             calls.append(url)
-            return release_info(wordcraft="0.15.1")
+            return catalog_toml(wordcraft="0.22.0")
 
         def bad(url, headers=None):
             calls.append(url)
             raise OSError("down")
 
         with patch.dict(os.environ, {"RELEASE_WATCH": "1"}):
-            with patch.object(release_watch, "_get_json", good):
+            with patch.object(release_watch, "_get_text", good):
                 first = release_watch.latest(names)
             release_watch._cache["next_at"] = 0
-            with patch.object(release_watch, "_get_json", bad):
+            with patch.object(release_watch, "_get_text", bad), \
+                 patch.object(release_watch, "_from_api", return_value=None), \
+                 patch.object(release_watch, "_from_release_page", return_value=None):
                 second = release_watch.latest(names)
                 third = release_watch.latest(names)
         self.assertEqual(first["latest"], second["latest"])
@@ -120,11 +149,14 @@ class ReleaseListTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
 
     def test_garbage_from_upstream_is_a_failed_fetch(self):
-        with patch.dict(os.environ, {"RELEASE_WATCH": "1"}), patch.object(release_watch, "_get_json", lambda *a, **k: {"nope": 1}):
+        with patch.dict(os.environ, {"RELEASE_WATCH": "1"}), \
+             patch.object(release_watch, "_get_text", lambda *a, **k: 'nope = 1'), \
+             patch.object(release_watch, "_from_api", return_value=None), \
+             patch.object(release_watch, "_from_release_page", return_value=None):
             self.assertIsNone(release_watch.latest(["wordcraft"]))
 
     def test_off_on_a_local_copy(self):
-        with patch.dict(os.environ, clear=True), patch.object(release_watch, "_get_json", side_effect=AssertionError):
+        with patch.dict(os.environ, clear=True), patch.object(release_watch, "_get_text", side_effect=AssertionError):
             self.assertIsNone(release_watch.latest(["wordcraft"]))
 
 
@@ -145,7 +177,7 @@ class StatusRowTests(unittest.TestCase):
     def test_everything_current(self):
         rows, versions = self.rows(self.feed())
         self.assertEqual(rows["App versions"]["health"], "ok")
-        self.assertIn("All 11", rows["App versions"]["text"])
+        self.assertIn(f"All {len(self.pins())}", rows["App versions"]["text"])
         self.assertEqual(versions["behind"], [])
 
     def test_no_release_list_warns_on_the_server(self):

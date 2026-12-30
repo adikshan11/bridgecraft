@@ -285,7 +285,41 @@ async def materialcraft(job: Job):
     await job.reopens("package_open", "demo.sbs")
 
 
-JOBS = {job.__name__: job for job in (wordcraft, deckcraft, pdfcraft, photocraft, vectorcraft, designcraft, figcraft, soundcraft, effectcraft, texturecraft, materialcraft)}
+async def cadcraft(job: Job):
+    await job.open()
+    await job.tool("new_drawing", metric=True)
+    await job.tool("command_line", text="rectang 0,0 100,60")
+    await job.tool("execute", command="circle", params={"center": [50, 30], "radius": 15})
+    await job.tool("save", path="part.dxf")
+    await job.tool("save", path="part.png")
+    await job.tool("save", path="part.pdf")
+    await job.save()
+    job.check("the drawing was saved", checks.not_empty, "part.dxf")
+    job.check("the PNG export is a picture", checks.image, "part.png", "PNG")
+    job.check("the PDF export is readable", checks.pdf, "part.pdf", pages=1)
+    await job.reopens("open", "part.dxf")
+
+
+async def anicraft(job: Job):
+    await job.open()
+    await job.tool("anicraft_run", command="draw.rect", params={"x": 40, "y": 40, "w": 240, "h": 140, "fill": "#1e3a5f"})
+    await job.tool("anicraft_run", command="draw.ellipse", params={"x": 110, "y": 60, "w": 100, "h": 100, "fill": "#f4c430"})
+    await job.tool("anicraft_run", command="file.export_png", params={"path": "frame.png", "frame": 0})
+    await job.tool("anicraft_run", command="file.save_as", params={"path": "demo.anicraft"})
+    await job.save()
+    job.check("the frame is a picture", checks.image, "frame.png", "PNG")
+    job.check("the project was saved", checks.not_empty, "demo.anicraft")
+    try:
+        await job.tool("anicraft_run", command="file.open", params={"path": "demo.anicraft"})
+        job.record("demo.anicraft opens again", True)
+    except JobFailed as exc:
+        job.record("demo.anicraft opens again", False, str(exc))
+
+
+JOBS = {job.__name__: job for job in (
+    wordcraft, deckcraft, pdfcraft, photocraft, vectorcraft, designcraft, figcraft, soundcraft,
+    effectcraft, texturecraft, materialcraft, cadcraft, anicraft,
+)}
 
 
 async def run_app(app, store: LocalStorage, jobs=None) -> dict:
