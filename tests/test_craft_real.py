@@ -209,3 +209,34 @@ class RealCraftAppTests(CraftTestCase):
         saved = {s["path"]: s["kind"] for s in result["saved"]}
         self.assertEqual(saved.get("mix.wav"), "audio", result)
         self.assertEqual(saved.get("demo.scraft"), "project", result)
+
+    @needs("cadcraft")
+    async def test_draft_a_cad_drawing_and_export(self):
+        hidden = {"screenshot", "ui_inspect", "ui_click"}
+        sid = (await self.open_session("cadcraft", hidden))["session_id"]
+        await self.assert_ok(sid, "new_drawing", metric=True)
+        await self.assert_ok(sid, "command_line", text="rectang 0,0 100,60")
+        await self.assert_ok(sid, "execute", command="circle", params={"center": [50, 30], "radius": 15})
+        shot = await self.assert_ok(sid, "render", width=320, height=200)
+        self.assertIn("image", [block.type for block in shot.content])
+        await self.assert_ok(sid, "save", path="part.dxf")
+        await self.assert_ok(sid, "save", path="part.png")
+        await self.assert_ok(sid, "save", path="part.pdf")
+        await self.assert_escapes_refused(sid, "save", "dxf")
+        await self.assert_saved(sid, {"part.dxf": "project", "part.png": "image", "part.pdf": "pdf"})
+
+    @needs("anicraft")
+    async def test_animate_a_vector_scene_and_export(self):
+        sid = (await self.open_session("anicraft", set()))["session_id"]
+        await self.assert_ok(sid, "anicraft_run", command="draw.rect", params={"x": 40, "y": 40, "w": 240, "h": 140, "fill": "#1e3a5f"})
+        shot = await self.assert_ok(sid, "anicraft_render", frame=0)
+        self.assertIn("image", [block.type for block in shot.content])
+        await self.assert_ok(sid, "anicraft_run", command="file.export_png", params={"path": "frame.png", "frame": 0})
+        await self.assert_ok(sid, "anicraft_run", command="file.save_as", params={"path": "demo.anicraft"})
+        for path in ("/tmp/escape.anicraft", "../escape.anicraft"):
+            refused = await self.run_tool(sid, "anicraft_run", command="file.save_as", params={"path": path})
+            self.assertTrue(refused.is_error, f"file.save_as wrote {path}")
+            self.assertRegex(self.text_of(refused), "rejected|outside")
+        self.assertFalse(os.path.exists("/tmp/escape.anicraft"))
+        await self.assert_blocked(sid, "anicraft_run", command="plugin.run", params={"name": "evil"})
+        await self.assert_saved(sid, {"frame.png": "image", "demo.anicraft": "project"})

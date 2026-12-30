@@ -772,8 +772,8 @@ h2 em {
 /* A 240-degree arc leaves room for bigger icons than a half circle would. */
 .arch li {
   --a: calc(210deg - 240deg * var(--i) / (var(--n) - 1));
-  --r: 40%;
-  --size: 11%;
+  --r: 41.5%;
+  --size: 9.2%;
   position: absolute;
   left: calc(50% + cos(var(--a)) * var(--r) - var(--size) / 2);
   top: calc(57% - sin(var(--a)) * var(--r) - var(--size) / 2);
@@ -1353,8 +1353,8 @@ section[id] {
   justify-content: space-between;
   gap: 16px;
   padding: 0 0 0 18px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
+  border-bottom: 1px solid rgba(246, 241, 231, 0.16);
+  color: rgba(246, 241, 231, 0.78);
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -1363,7 +1363,7 @@ section[id] {
 .term-bar button {
   padding: 12px 18px;
   border: 0;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid rgba(246, 241, 231, 0.16);
   background: none;
   color: var(--on-dark);
   font: inherit;
@@ -2060,6 +2060,31 @@ a.status-name:hover {
   .url-box code {
     font-size: 13px;
     padding: 16px 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .nav-inner {
+    gap: 8px;
+    padding-inline: 10px 0;
+  }
+
+  .nav .brand {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .nav-tools {
+    flex-shrink: 0;
+  }
+
+  .nav-tools .icon-button {
+    width: 40px;
+  }
+
+  .nav-tools .button {
+    padding-inline: 10px;
   }
 }
 

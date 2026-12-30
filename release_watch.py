@@ -15,12 +15,14 @@ import os
 import re
 import threading
 import time
+import tomllib
 from datetime import datetime, timedelta, timezone
 from urllib import request
 
 log = logging.getLogger("bridgecraft.release_watch")
 
-RELEASE_INFO_URL = "https://api.storyteller.ai/v1/craft_apps/release_info"
+CATALOG_URL = "https://getartcraft.com/launcher-catalog.toml"
+RELEASE_INFO_URL = CATALOG_URL
 GITHUB_LATEST_URL = "https://api.github.com/repos/storytold/{name}/releases/latest"
 GITHUB_RELEASE_PAGE = "https://github.com/storytold/{name}/releases/latest"
 CACHE_SECONDS = 3600
@@ -42,10 +44,34 @@ def _key(version: str) -> tuple:
     return tuple(int(part) for part in version.split("."))
 
 
-def _get_json(url: str, headers: dict | None = None) -> dict:
+def _get_text(url: str, headers: dict | None = None) -> str:
     req = request.Request(url, headers={"User-Agent": "BridgeCraft/1.0", **(headers or {})})
     with request.urlopen(req, timeout=TIMEOUT_SECONDS) as response:
-        return json.loads(response.read(MAX_BYTES + 1)[:MAX_BYTES])
+        return response.read(MAX_BYTES + 1)[:MAX_BYTES].decode("utf-8")
+
+
+def _get_json(url: str, headers: dict | None = None) -> dict:
+    return json.loads(_get_text(url, headers))
+
+
+def parse_catalog_toml(text: str) -> dict:
+    """{app: {version, published_at}} from ArtCraft Launcher's TOML catalog."""
+    data = tomllib.loads(text)
+    apps = data["apps"]
+    if not isinstance(apps, list):
+        raise TypeError("catalog apps must be a list")
+    latest = {}
+    for entry in apps:
+        if not isinstance(entry, dict):
+            continue
+        app_id = entry.get("id")
+        if not isinstance(app_id, str) or not app_id:
+            continue
+        stable = ((entry.get("releases") or {}).get("stable") or {})
+        version = stable.get("version")
+        if isinstance(version, str) and _VERSION.fullmatch(version):
+            latest[app_id.lower()] = {"version": version, "published_at": stable.get("published_at")}
+    return latest
 
 
 def parse_release_info(data: dict) -> dict:
@@ -60,21 +86,30 @@ def parse_release_info(data: dict) -> dict:
 
 
 def fetch_latest(names) -> dict:
-    """The newest release of each named app. Raises only if Storytold's list can't be read."""
-    latest = parse_release_info(_get_json(RELEASE_INFO_URL))
+    """The newest release of each named app, reading the launcher catalog with GitHub fallback."""
+    catalog_failed = False
+    try:
+        latest = parse_catalog_toml(_get_text(CATALOG_URL))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        log.warning("Launcher catalog not fetched: %s", type(exc).__name__)
+        catalog_failed = True
+        latest = {}
     headers = {"Accept": "application/vnd.github+json"}
     if os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
     found = {}
     for name in names:
-        if name in latest:
-            found[name] = latest[name]
+        key = name.lower()
+        if key in latest:
+            found[name] = latest[key]
             continue
         release = _from_api(name, headers) or _from_release_page(name)
         if release:
             found[name] = release
         else:
             log.warning("Latest %s release not fetched.", name)
+    if catalog_failed and not found:
+        raise OSError("Release list and GitHub fallbacks all failed")
     return found
 
 

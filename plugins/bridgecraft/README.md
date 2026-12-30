@@ -2,10 +2,11 @@
 
 BridgeCraft connects Claude to Storytold's open-source Craft apps, the editors
 behind [ArtCraft](https://getartcraft.com): WordCraft, DeckCraft, PdfCraft,
-PhotoCraft, VectorCraft, DesignCraft, FigCraft and SoundCraft. Ask for a
-document, a slide, a flyer, a photo edit, a drawing or a short piece of audio,
-and Claude opens the right app, does the work and saves the result as a new file
-in your library. Your originals are never changed.
+PhotoCraft, VectorCraft, DesignCraft, FigCraft, SoundCraft, EffectCraft,
+TextureCraft, MaterialCraft, CADCraft and AniCraft. Ask for a document, a slide,
+a flyer, a photo edit, a drawing, a CAD plan, a 2D animation frame or a short piece
+of audio, and Claude opens the right app, does the work and saves the result as a
+new file in your library. Your originals are never changed.
 
 BridgeCraft is a community project by Adithya Shankaran. It is not an official
 Storytold or ArtCraft product.

@@ -24,15 +24,20 @@ SWEEP_LATE_AFTER = timedelta(hours=2)
 # upstream pull requests or issues that would let me host them.
 _NO_LOCK = "Its command-line build can't be locked to one user's folder yet. The open pull requests below add that lock."
 NOT_HOSTED_APPS = [
-    {"name": "filmcraft", "title": "FilmCraft", "short": "Folder lock in review", "reason": _NO_LOCK, "prs": [1657]},
-    {"name": "cadcraft", "title": "CADCraft", "short": "Folder lock in review", "reason": _NO_LOCK, "prs": [1904]},
-    {"name": "gridcraft", "title": "GridCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
-     "prs": [480, 2739, 2857]},
-    {"name": "lightcraft", "title": "LightCraft", "short": "Folder lock in review", "reason": _NO_LOCK, "prs": [2176]},
-    {"name": "craft-anything", "title": "Craft Anything", "short": "No folder lock yet",
-     "reason": "It runs commands, installs tools and opens websites for one person on their own computer, and it can't "
-               "be locked to one user's folder yet. The issue below asks for that.",
-     "prs": [], "issues": [833]},
+    {"name": "filmcraft", "title": "FilmCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
+     "prs": [4289, 1657]},
+    {"name": "lightcraft", "title": "LightCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
+     "prs": [3744]},
+    {"name": "gridcraft", "title": "GridCraft", "short": "Waiting for next release",
+     "reason": "Its folder lock merged after v0.20.0, and fail-closed startup is in review. I'll test it once the next release ships.",
+     "prs": [2739, 5279]},
+    {"name": "stencilcraft", "title": "StencilCraft", "short": "Waiting for next release",
+     "reason": "Its folder lock merged after v0.1.1. I'll test it once the next release ships.",
+     "prs": [332]},
+    {"name": "craft-anything", "title": "Craft Anything", "short": "Folder lock in review",
+     "reason": "It runs commands, installs tools and opens websites for one person on their own computer. "
+               "Folder confinement is in review upstream.",
+     "prs": [3395], "issues": [833]},
 ]
 for _app in NOT_HOSTED_APPS:
     _base = f"https://github.com/storytold/{_app['name']}"
@@ -41,26 +46,44 @@ for _app in NOT_HOSTED_APPS:
 
 
 # Other public tools and projects. Kept separate from the official app list above:
-# AniCraft is an ArtCraft-team source project with no published release or checked folder lock.
-# Launcher installs local apps; SolidCraft is an independent project, not an official Storytold app.
+# Launcher installs local apps; FontCraft, LoopCraft and BoxCraft have no MCP server or
+# stable release yet; SolidCraft and MailCraft are independent community projects.
 RELATED_PROJECTS = [
     {
-        "title": "AniCraft",
-        "status": "ArtCraft team project · MCP source, but no published release or verified folder lock",
-        "repo_url": "https://github.com/storytold/AniCraft",
-        "releases_url": "https://github.com/storytold/AniCraft/releases",
-    },
-    {
         "title": "ArtCraft Launcher",
-        "status": "Installs and updates Craft apps locally · latest stable v0.16.0",
+        "status": "Installs and updates Craft apps locally · latest stable v0.21.3",
         "repo_url": "https://github.com/storytold/craft-launcher",
         "releases_url": "https://github.com/storytold/craft-launcher/releases/latest",
     },
     {
+        "title": "FontCraft",
+        "status": "ArtCraft font manager · v0.2.0; desktop app with no MCP server yet",
+        "repo_url": "https://github.com/storytold/fontcraft",
+        "releases_url": "https://github.com/storytold/fontcraft/releases/latest",
+    },
+    {
+        "title": "LoopCraft",
+        "status": "ArtCraft pattern music studio · in development, no stable release yet",
+        "repo_url": "https://github.com/storytold/loopcraft",
+        "releases_url": "https://github.com/storytold/loopcraft/releases",
+    },
+    {
+        "title": "BoxCraft",
+        "status": "ArtCraft virtual machine manager · in development, no stable release yet",
+        "repo_url": "https://github.com/storytold/boxcraft",
+        "releases_url": "https://github.com/storytold/boxcraft/releases",
+    },
+    {
         "title": "SolidCraft",
-        "status": "Independent CAD project by Tangency Labs · stable v0.30.1; v0.40.0-rc.2 is prerelease; folder lock not verified",
+        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock not verified",
         "repo_url": "https://github.com/Tangency-Labs/SolidCraft",
         "releases_url": "https://github.com/Tangency-Labs/SolidCraft/releases",
+    },
+    {
+        "title": "MailCraft",
+        "status": "Community email client in ArtCraft Launcher · latest stable v0.19.0",
+        "repo_url": "https://github.com/UCSLabs/mailcraft",
+        "releases_url": "https://github.com/UCSLabs/mailcraft/releases/latest",
     },
 ]
 

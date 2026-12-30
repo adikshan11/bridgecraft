@@ -41,7 +41,8 @@ ALLOWED_EXTENSIONS = {
     "presentation": {"pptx", "deckcraft"},
     # Native Craft project files and other layered design formats.
     "project": {"pcraft", "vectorcraft", "psd", "ai", "designcraft", "idml", "figcraft", "fig", "scraft",
-                "ecproj", "tcraft", "mcraft", "sbs", "mcmat", "obj", "glb", "gltf", "fbx"},
+                "ecproj", "tcraft", "mcraft", "sbs", "mcmat", "obj", "glb", "gltf", "fbx",
+                "dwg", "dxf", "anicraft", "fla"},
 }
 EXTENSION_KIND = {ext: kind for kind, exts in ALLOWED_EXTENSIONS.items() for ext in exts}
 

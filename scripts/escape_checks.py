@@ -121,8 +121,8 @@ def new_document(client, tools) -> None:
 def engine_commands(client, tools) -> tuple:
     """The run tool and every engine command with a path-like parameter, from the app's own catalogue."""
     by_name = {tool["name"]: tool for tool in tools}
-    lister = next((name for name in ("list_commands", "command_list") if name in by_name), None)
-    runner = next((name for name in ("execute", "execute_command", "run_command", "command_run") if name in by_name), None)
+    lister = next((name for name in ("list_commands", "command_list", "anicraft_commands") if name in by_name), None)
+    runner = next((name for name in ("execute", "execute_command", "run_command", "command_run", "anicraft_run") if name in by_name), None)
     if not lister or not runner:
         return None, None, []
     reply = client.request("tools/call", {"name": lister, "arguments": {}})

@@ -39,7 +39,8 @@ Serif) are licensed under the SIL Open Font License 1.1; static/fonts/OFL.txt
 has their copyright notices and the license text.
 
 The Craft app command-line tools (WordCraft, DeckCraft, PdfCraft, PhotoCraft,
-VectorCraft, DesignCraft, FigCraft and SoundCraft) are not part of this source
-code. The Docker build downloads them from Storytold's GitHub releases, and
-they remain under their own MIT and Apache-2.0 licenses, which the image keeps
-next to each app in /opt/craft.
+VectorCraft, DesignCraft, FigCraft, SoundCraft, EffectCraft, TextureCraft,
+MaterialCraft, CADCraft and AniCraft) are not part of this source code. The
+Docker build downloads them from Storytold's GitHub releases, and they remain
+under their own MIT and Apache-2.0 licenses, which the image keeps next to each
+app in /opt/craft.
