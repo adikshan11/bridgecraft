@@ -12,6 +12,7 @@ import http.client
 import io
 import ipaddress
 import json
+import math
 import os
 import socket
 import ssl
@@ -259,25 +260,68 @@ def video_add_audio(video: Path, audio: Path, output: Path, replace: bool, music
 
 def video_add_text(video: Path, output: Path, text: str, position: str, font_size: int,
                    start: float | None, end: float | None):
-    positions = {
-        "top": "x=(w-text_w)/2:y=h*0.06",
-        "center": "x=(w-text_w)/2:y=(h-text_h)/2",
-        "bottom": "x=(w-text_w)/2:y=h*0.88-text_h",
-    }
-    if position not in positions:
+    """Render a timed caption clipped to the displayed video frame."""
+    if position not in ("top", "center", "bottom"):
         raise MediaError("Position must be top, center, or bottom.")
-    # textfile avoids every drawtext escaping pitfall for user-supplied captions.
-    text_file = output.with_suffix(".txt")
-    text_file.write_text(text[:500], encoding="utf-8")
+    effective_start = 0 if start is None else start
+    if not math.isfinite(effective_start) or effective_start < 0 or (
+        end is not None and (not math.isfinite(end) or end <= effective_start)
+    ):
+        raise MediaError("Caption timing needs 0 <= start < end.")
+    # Render the caption card with Pillow and composite via overlay so builds
+    # without libfreetype/drawtext work and user text never hits filter escaping.
+    caption = text[:500]
+    font = _font(max(8, min(int(font_size), 200)))
+    measure = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    bbox = measure.multiline_textbbox((0, 0), caption or " ", font=font)
+    stream_data = _run([
+        FFPROBE, "-v", "error", *FFMPEG_INPUT_GUARD, "-select_streams", "v:0",
+        "-show_streams", "-of", "json", str(video),
+    ])
+    streams = json.loads(stream_data).get("streams", [])
+    if not streams or not streams[0].get("width") or not streams[0].get("height"):
+        raise MediaError("The input has no video frame.")
+    stream = streams[0]
+    width, height = stream["width"], stream["height"]
+    rotation = next((side["rotation"] for side in stream.get("side_data_list", [])
+                     if "rotation" in side), 0)
+    if rotation % 180 == 90:
+        width, height = height, width
+
+    pad = 18
+    text_w = max(1, bbox[2] - bbox[0])
+    text_h = max(1, bbox[3] - bbox[1])
+    text_x = (width - text_w) // 2
+    text_y = int({"top": height * 0.06, "center": (height - text_h) / 2,
+                  "bottom": height * 0.88 - text_h}[position])
+    # Align to the chroma grid so FFmpeg preserves the overlay coordinates.
+    left = max(0, ((text_x - pad) // 2) * 2)
+    top = max(0, ((text_y - pad) // 2) * 2)
+    right = min(width, text_x + text_w + pad)
+    bottom = min(height, text_y + text_h + pad)
+    card = Image.new("RGBA", (right - left, bottom - top))
+    draw = ImageDraw.Draw(card)
+    draw.rectangle((max(0, text_x - pad - left), max(0, text_y - pad - top),
+                    right - left - 1, bottom - top - 1), fill=(0, 0, 0, 115))
+    draw.multiline_text((text_x - left - bbox[0], text_y - top - bbox[1]),
+                        caption, font=font, fill=(255, 255, 255, 255))
+    overlay_png = output.with_suffix(".caption.png")
     enable = ""
     if start is not None or end is not None:
-        enable = f":enable='between(t,{start or 0},{end if end is not None else 1e9})'"
-    drawtext = (
-        f"drawtext=textfile='{text_file}':fontcolor=white:fontsize={font_size}:"
-        f"box=1:boxcolor=black@0.45:boxborderw=18:{positions[position]}{enable}"
-    )
-    args = [FFMPEG, "-y", "-v", "error", *FFMPEG_INPUT_GUARD, "-i", str(video), "-vf", drawtext]
-    _run(args + _video_encode_args(output.suffix[1:]) + [str(output)])
+        enable = f":enable='between(t,{effective_start},{end if end is not None else 1e9})'"
+    filter_graph = f"[0:v][1:v]overlay=x={left}:y={top}{enable}[v]"
+    try:
+        card.save(overlay_png, format="PNG")
+        args = [
+            FFMPEG, "-y", "-v", "error",
+            *FFMPEG_INPUT_GUARD, "-i", str(video),
+            *FFMPEG_INPUT_GUARD, "-i", str(overlay_png),
+            "-filter_complex", filter_graph,
+            "-map", "[v]", "-map", "0:a?",
+        ]
+        _run(args + _video_encode_args(output.suffix[1:]) + [str(output)])
+    finally:
+        overlay_png.unlink(missing_ok=True)
 
 
 def extract_audio(video: Path, output: Path):
