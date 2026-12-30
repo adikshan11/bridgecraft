@@ -229,6 +229,10 @@ class EditingConnectorTests(StudioTestCase):
             })
             self.assertFalse(result.is_error, result.content)
             self.assertNotEqual(result.structured_content["media_id"], media_id)
+            document = self.tmp / "notes.docx"
+            document.write_bytes(b"placeholder")
+            info = await client.call_tool("inspect_media", {"media_id": self.add(document)})
+            self.assertIn("/studio connector", info.structured_content["details"]["hint"])
         studio_tools = {tool.name for tool in await studio.list_tools()}
         self.assertTrue({"generate_artcraft_image", "generate_artcraft_video"} <= studio_tools)
 

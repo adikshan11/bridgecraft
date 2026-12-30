@@ -516,7 +516,7 @@ def inspect_media(media_id: str) -> MediaInfo:
                 details = {"width": image.width, "height": image.height, "mode": image.mode}
             elif kind in ("document", "presentation", "project"):
                 details = {"size_bytes": path.stat().st_size,
-                           "hint": "Open it with open_craft_session to read or edit it."}
+                           "hint": "Reading or editing it needs open_craft_session on the /studio connector."}
             else:
                 details = engine.probe(path)
             return MediaInfo(media_id=media_id, kind=kind, details=details)
