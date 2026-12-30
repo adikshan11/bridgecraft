@@ -30,7 +30,7 @@ NOT_HOSTED_APPS = [
      "prs": [3744]},
     {"name": "gridcraft", "title": "GridCraft", "short": "Waiting for next release",
      "reason": "Its folder lock merged after v0.20.0, and fail-closed startup is in review. I'll test it once the next release ships.",
-     "prs": [2739, 5279]},
+     "prs": [2739, 6090]},
     {"name": "stencilcraft", "title": "StencilCraft", "short": "Waiting for next release",
      "reason": "Its folder lock merged after v0.1.1. I'll test it once the next release ships.",
      "prs": [332]},
