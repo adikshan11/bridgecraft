@@ -52,8 +52,8 @@
         <div class="hero-copy">
           <p class="hero-mark"><span class="badge">MCP</span><span class="wordmark">Bridge<span class="craft">Craft</span></span></p>
           <h1>Use <span class="hl">Craft apps</span> from AI apps</h1>
-          <p class="ai-apps" aria-label="Works with ChatGPT, Claude, Gemini, Antigravity, Cursor and more">
-            <span>ChatGPT</span><span>Claude</span><span>Gemini</span><span>Antigravity</span><span>Cursor</span><span>and more</span>
+          <p class="ai-apps" aria-label="Works with ChatGPT, Codex, Claude, Gemini, Antigravity, Cursor and more">
+            <span>ChatGPT</span><span>Codex</span><span>Claude</span><span>Gemini</span><span>Antigravity</span><span>Cursor</span><span>and more</span>
           </p>
           <p class="lede">
             BridgeCraft is a connector. Add one address to your AI assistant and it can open
@@ -306,20 +306,20 @@
       </section>
 
       <section class="section section-accent" id="setup">
-        <div class="section-bar"><span><b>06</b> / Set it up</span><span>Claude · ChatGPT · Antigravity · Cursor · VS Code</span></div>
+        <div class="section-bar"><span><b>06</b> / Set it up</span><span>ChatGPT · Codex · Claude · Antigravity · Cursor · VS Code</span></div>
         <header class="section-head">
           <h2>Set it up</h2>
           <p>
-            Pick where you use AI. In Claude or ChatGPT it's one address and a sign-in; in the
+            Pick where you use AI. In ChatGPT or Claude it's one address and a sign-in; in the
             coding tools it's one command.
           </p>
         </header>
         {# Tabs once site.js runs; without it every panel shows, one under the other. #}
         <div class="setup">
           <div class="setup-tabs" role="tablist" aria-label="Where you use AI">
-            <button type="button" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">Claude · ChatGPT</button>
+            <button type="button" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">ChatGPT · Claude</button>
+            <button type="button" role="tab" id="tab-claude-code" aria-controls="panel-claude-code" aria-selected="false" tabindex="-1">Codex · Claude Code</button>
             <button type="button" role="tab" id="tab-antigravity" aria-controls="panel-antigravity" aria-selected="false" tabindex="-1">Antigravity · Gemini</button>
-            <button type="button" role="tab" id="tab-claude-code" aria-controls="panel-claude-code" aria-selected="false" tabindex="-1">Claude Code</button>
             <button type="button" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false" tabindex="-1">Cursor</button>
             <button type="button" role="tab" id="tab-vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1">VS Code</button>
           </div>
@@ -330,10 +330,29 @@
               <pre class="term-body"><code id="studio-url">{{ site_url }}/studio</code></pre>
             </div>
             <ol class="setup-steps">
-              <li>In Claude or ChatGPT, open Settings and add a custom connector.</li>
+              <li>In ChatGPT or Claude, open Settings and add a custom connector.</li>
               <li>Paste the address above and save.</li>
               <li>Sign in when it asks. It then works on the web, the desktop app and your phone.</li>
             </ol>
+          </div>
+
+          <div class="setup-panel" role="tabpanel" id="panel-claude-code" aria-labelledby="tab-claude-code">
+            <div class="term">
+              <div class="term-bar"><span>Codex</span><button type="button" data-copy="cmd-codex">Copy</button></div>
+              <pre class="term-body"><code class="cmd" id="cmd-codex">codex mcp add bridgecraft --url {{ site_url }}/studio</code></pre>
+            </div>
+            <div class="term">
+              <div class="term-bar"><span>Claude Code</span><button type="button" data-copy="cmd-plugin">Copy</button></div>
+              <pre class="term-body"><code class="cmd" id="cmd-plugin">claude plugin install bridgecraft --marketplace adikshan11/bridgecraft</code></pre>
+            </div>
+            <div class="term">
+              <div class="term-bar"><span>Or Claude Code without the plugin</span><button type="button" data-copy="cmd-mcp">Copy</button></div>
+              <pre class="term-body"><code class="cmd" id="cmd-mcp">claude mcp add --transport http bridgecraft {{ site_url }}/studio</code></pre>
+            </div>
+            <div class="term term-prompt">
+              <div class="term-bar"><span>Or ask Claude Code</span><button type="button" data-copy="prompt-claude-code">Copy</button></div>
+              <pre class="term-body"><code id="prompt-claude-code">Add the BridgeCraft MCP server at {{ site_url }}/studio over HTTP, then open /mcp so I can sign in.</code></pre>
+            </div>
           </div>
 
           <div class="setup-panel" role="tabpanel" id="panel-antigravity" aria-labelledby="tab-antigravity">
@@ -349,21 +368,6 @@
               <li>Add this entry to your client's MCP configuration file (for Gemini CLI, <code>~/.gemini/settings.json</code>).</li>
               <li>Restart or refresh MCP servers, then sign in when prompted.</li>
             </ol>
-          </div>
-
-          <div class="setup-panel" role="tabpanel" id="panel-claude-code" aria-labelledby="tab-claude-code">
-            <div class="term">
-              <div class="term-bar"><span>Terminal</span><button type="button" data-copy="cmd-plugin">Copy</button></div>
-              <pre class="term-body"><code class="cmd" id="cmd-plugin">claude plugin install bridgecraft --marketplace adikshan11/bridgecraft</code></pre>
-            </div>
-            <div class="term">
-              <div class="term-bar"><span>Or without the plugin</span><button type="button" data-copy="cmd-mcp">Copy</button></div>
-              <pre class="term-body"><code class="cmd" id="cmd-mcp">claude mcp add --transport http bridgecraft {{ site_url }}/studio</code></pre>
-            </div>
-            <div class="term term-prompt">
-              <div class="term-bar"><span>Or ask Claude Code</span><button type="button" data-copy="prompt-claude-code">Copy</button></div>
-              <pre class="term-body"><code id="prompt-claude-code">Add the BridgeCraft MCP server at {{ site_url }}/studio over HTTP, then open /mcp so I can sign in.</code></pre>
-            </div>
           </div>
 
           <div class="setup-panel" role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor">

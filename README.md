@@ -2,7 +2,7 @@
 
 BridgeCraft is an independent, community-built MCP plugin for ArtCraft and
 Storytold's Craft apps. It works with any
-MCP-capable AI assistant, including ChatGPT, Claude, Antigravity, Gemini CLI,
+MCP-capable AI assistant, including ChatGPT, Codex, Claude, Antigravity, Gemini CLI,
 Grok (via the xAI API), and Kimi:
 
 - **Website**: [bridgecraft.onrender.com](https://bridgecraft.onrender.com)
@@ -717,6 +717,12 @@ the first time.
   does the same. Older Claude Code versions need two steps:
   `claude plugin marketplace add adikshan11/bridgecraft`, then
   `claude plugin install bridgecraft@bridgecraft`.
+- **Codex:**
+
+  ```bash
+  codex mcp add bridgecraft --url https://bridgecraft.onrender.com/studio
+  ```
+
 - **Antigravity and Gemini CLI:** add
   `{"url": "https://bridgecraft.onrender.com/studio"}` under
   `mcpServers.bridgecraft` in your client's MCP configuration file (for Gemini CLI,

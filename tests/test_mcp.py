@@ -145,7 +145,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'<h1>Use <span class="hl">Craft apps</span> from AI apps</h1>', response.data)
-        self.assertIn(b"<span>ChatGPT</span><span>Claude</span><span>Gemini</span>", response.data)
+        self.assertIn(b"<span>ChatGPT</span><span>Codex</span><span>Claude</span><span>Gemini</span><span>Antigravity</span>", response.data)
         # Plain headings: no eyebrow labels or accent words on the homepage.
         for heading in (b"<h2>Examples</h2>", b"<h2>The apps</h2>", b"<h2>What doesn't work yet</h2>",
                         b"<h2>Who runs this</h2>", b"<h2>Set it up</h2>"):
@@ -246,6 +246,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
 
     def test_homepage_offers_installs_for_other_apps(self):
         page = self.client.get("/").get_data(as_text=True)
+        self.assertIn(f"codex mcp add bridgecraft --url {ARTCRAFT_SITE_URL}/studio", page)
         self.assertIn("claude plugin install bridgecraft --marketplace adikshan11/bridgecraft", page)
         link = page.split('href="cursor://anysphere.cursor-deeplink/mcp/install?', 1)[1].split('"', 1)[0]
         name, config = (part.split("=", 1)[1] for part in link.split("&amp;"))

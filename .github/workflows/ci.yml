@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,3 +58,29 @@ jobs:
         run: |
           docker run --rm -v "$PWD/tests:/app/tests:ro" bridgecraft \
             python -m unittest tests.test_craft_real -v
+
+  escapes:
+    name: Escape checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: docker build -t bridgecraft .
+
+      - name: Try to escape the folder lock in every hosted app
+        run: |
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:exec --memory 4g --pids-limit 512 -e ESCAPE_WORK=/tmp \
+            bridgecraft python scripts/escape_all.py craft_apps.json /opt/craft > escapes.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: escape-report
+          path: escapes.json
+          retention-days: 14
