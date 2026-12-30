@@ -202,6 +202,53 @@ class IdentityAndIsolationTests(StudioTestCase):
             )
 
 
+class EditingConnectorTests(StudioTestCase):
+    """Check the directory connector's tool and OAuth boundaries."""
+
+    async def test_editing_connector_advertises_only_fixed_operations(self):
+        """Check the full allowlist and run an image edit with the existing library."""
+        allowed = {
+            "list_media", "create_upload_link", "get_download_link", "delete_media",
+            "inspect_media", "trim_video", "transform_video", "join_videos",
+            "add_audio_to_video", "add_text_to_video", "extract_audio", "capture_frame",
+            "edit_image", "layer_images", "read_pdf_text", "organize_pdf", "merge_pdfs",
+            "add_text_to_pdf", "fill_pdf_form", "watermark_pdf",
+        }
+        source = self.tmp / "source.png"
+        Image.new("RGB", (16, 16), "blue").save(source)
+        media_id = self.add(source)
+        async with Client(studio_mcp.editing) as client:
+            tools = (await client.list_tools()).tools
+            self.assertEqual({tool.name for tool in tools}, allowed)
+            for tool in tools:
+                self.assertEqual(tool.annotations.title, tool.title)
+                self.assertIsNotNone(tool.annotations.read_only_hint)
+            result = await client.call_tool("edit_image", {
+                "media_id": media_id, "operations": [{"op": "resize", "width": 8, "height": 8}],
+            })
+            self.assertFalse(result.is_error, result.content)
+            self.assertNotEqual(result.structured_content["media_id"], media_id)
+        studio_tools = {tool.name for tool in await studio.list_tools()}
+        self.assertTrue({"generate_artcraft_image", "generate_artcraft_video"} <= studio_tools)
+
+    def test_editing_endpoint_advertises_its_own_oauth_resource(self):
+        """Require sign-in to the editing endpoint with a separate audience."""
+        with patch.dict(os.environ, {"OAUTH_ISSUER": "https://idp.example/"}):
+            verifier, settings = studio_mcp._auth_config(
+                "https://bridgecraft.onrender.com", path=studio_mcp.EDIT_PATH,
+            )
+        self.assertEqual(verifier.audience, "https://bridgecraft.onrender.com/edit")
+        server = studio_mcp.MCPServer("editing-test", token_verifier=verifier, auth=settings)
+        endpoint = studio_mcp.create_studio_app(["testserver"], server=server, path=studio_mcp.EDIT_PATH)
+        with AsgiTestClient(endpoint) as client:
+            response = client.post("/edit", json={})
+            self.assertEqual(response.status_code, 401)
+            self.assertIn("/.well-known/oauth-protected-resource/edit", response.headers["www-authenticate"])
+            metadata = client.get("/.well-known/oauth-protected-resource/edit")
+            self.assertEqual(metadata.status_code, 200)
+            self.assertEqual(metadata.json()["resource"], verifier.audience)
+
+
 class ImageTests(StudioTestCase):
     async def test_edit_image_pipeline(self):
         source = self.tmp / "photo.png"

@@ -531,9 +531,10 @@ def create_asgi_app():
 
     import craft_sessions
     import usage
-    from studio_mcp import STUDIO_PATH, create_studio_app, storage, studio, sweep_expired_files_forever
+    from studio_mcp import EDIT_PATH, STUDIO_PATH, create_studio_app, editing, storage, studio, sweep_expired_files_forever
 
     studio_app = create_studio_app(mcp_allowed_hosts())
+    editing_app = create_studio_app(mcp_allowed_hosts(), server=editing, path=EDIT_PATH)
 
     # Count each connector's tool calls, and for Studio which Craft app they used:
     # named when a session opens, then found from the session id.
@@ -547,10 +548,11 @@ def create_asgi_app():
 
     usage.timed_tools(mcp, "catalog")
     usage.timed_tools(studio, "studio", craft_app_of)
+    usage.timed_tools(editing, "studio")
 
     @asynccontextmanager
     async def lifespan(_app):
-        async with mcp.session_manager.run(), studio.session_manager.run():
+        async with mcp.session_manager.run(), studio.session_manager.run(), editing.session_manager.run():
             sweeper = asyncio.create_task(sweep_expired_files_forever())
             counter = asyncio.create_task(usage.flush_forever(storage))
             try:
@@ -570,7 +572,9 @@ def create_asgi_app():
     )
     # The Studio app serves its own OAuth protected-resource metadata at the site
     # root, so it is dispatched by path instead of being mounted under a prefix.
-    studio_prefixes = (STUDIO_PATH, "/.well-known/oauth-protected-resource")
+    metadata_prefix = "/.well-known/oauth-protected-resource"
+    studio_prefixes = (STUDIO_PATH, metadata_prefix)
+    editing_paths = (EDIT_PATH, f"{metadata_prefix}{EDIT_PATH}")
 
     # MOVED_TO turns a retired deployment into a forwarder: every request except
     # the health check gets a permanent redirect to the same path on the new
@@ -586,7 +590,9 @@ def create_asgi_app():
                         "headers": [(b"location", location.encode("latin-1")), (b"content-length", b"0")]})
             await send({"type": "http.response.body", "body": b""})
             return
-        if scope["type"] in ("http", "websocket") and path.startswith(studio_prefixes):
+        if scope["type"] in ("http", "websocket") and path in editing_paths:
+            await editing_app(scope, receive, send)
+        elif scope["type"] in ("http", "websocket") and path.startswith(studio_prefixes):
             await studio_app(scope, receive, send)
         else:
             await site(scope, receive, send)

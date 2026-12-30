@@ -5,7 +5,8 @@
 <p>
   BridgeCraft is run by Adithya Shankaran as an independent open-source project.
   It is not operated by Storytold or the ArtCraft team. This policy covers BridgeCraft
-  Studio, the connector at <code>{{ site_url }}/studio</code>, and this website.
+  Studio, the connectors at <code>{{ site_url }}/studio</code> and
+  <code>{{ site_url }}/edit</code>, and this website.
 </p>
 
 <h2>What we receive</h2>
@@ -41,10 +42,11 @@
     file, disconnecting, or closing your account deletes them immediately, along with
     any earlier versions. When a file is replaced, the storage bucket can keep the old copy
     until the next cleanup, which runs every hour.</li>
-  <li>Sign-in uses a connector token for <code>https://bridgecraft.onrender.com/studio</code>.
-    Studio checks its issuer, signature, expiry, audience and scopes. That token is
-    not sent to ArtCraft or to other APIs. Studio exchanges it with the sign-in
-    service for a separate token, used only for generation and library reads, and
+  <li>Sign-in uses a token for the specific BridgeCraft connector you use.
+    BridgeCraft checks its issuer, signature, expiry, audience and scopes. The
+    connector token stays with BridgeCraft. If you link ArtCraft in Studio,
+    BridgeCraft exchanges it with the sign-in service for a separate token used
+    only for ArtCraft generation and library reads, and
     stores that token encrypted until you disconnect, close the account, or the
     grant is revoked. It is not logged and is not sent back to your assistant.</li>
   <li>While a tool runs, Studio copies the files it needs into a temporary folder on the

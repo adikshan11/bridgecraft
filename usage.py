@@ -55,6 +55,7 @@ PAGES = {
 }
 SECTIONS = [
     ("/studio", "studio connector"),
+    ("/edit", "studio connector"),
     ("/mcp", "catalog connector"),
     ("/.well-known", "sign-in metadata"),
     ("/static", "static files"),
