@@ -21,6 +21,7 @@ from starlette.testclient import TestClient as AsgiTestClient
 
 from app import (
     create_asgi_app,
+    APP_ICONS,
     ARTCRAFT_APP_DESCRIPTION,
     BRAND_ICON_URL,
     BRAND_PNG_URL,
@@ -181,6 +182,11 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
                    b"gridcraft/pull/2739", b"gridcraft/pull/6090", b"stencilcraft/pull/332",
                    b"craft-anything/pull/3395", b"craft-anything/issues/833"):
             self.assertIn(b'href="https://github.com/storytold/' + pr + b'"', response.data)
+        # Other projects and tools show each project's icon and open MCP PRs.
+        for name in ("craft-launcher", "fontcraft", "loopcraft", "boxcraft", "solidcraft", "mailcraft"):
+            self.assertIn(name, APP_ICONS)
+            self.assertIn(f"/static/app-icons/{name}.png".encode(), response.data)
+        self.assertIn(b'href="https://github.com/storytold/loopcraft/pull/700"', response.data)
         self.assertIn(b"/static/site.js", response.data)
         self.assertIn(b'href="/status"', response.data)
         # One example from every hosted app, made by the apps themselves.
