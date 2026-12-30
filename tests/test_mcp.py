@@ -128,6 +128,14 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
                 ],
             )
 
+    def test_every_unhosted_card_is_greyed(self):
+        """Grey each card for an app Studio does not host, the other projects included."""
+        from app import app
+        from site_status import NOT_HOSTED_APPS, RELATED_PROJECTS
+
+        page = app.test_client().get("/").get_data(as_text=True)
+        self.assertEqual(page.count('<li class="is-unhosted">'), len(NOT_HOSTED_APPS) + len(RELATED_PROJECTS))
+
     def test_site_groups_sort_every_card_by_status(self):
         """Check each card lands in one status group and empty groups are dropped."""
         from site_status import NOT_HOSTED_APPS, RELATED_PROJECTS, site_groups

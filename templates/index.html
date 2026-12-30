@@ -218,7 +218,7 @@
             </div>
           </li>
           {% else %}
-          <li>
+          <li class="is-unhosted">
             <div class="app-cell">
               <img src="{{ url_for('static', filename=app_icons[item.name]) }}" alt="" width="64" height="64" loading="lazy" />
               <a class="app-name" href="{{ item.repo_url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
