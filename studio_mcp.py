@@ -343,6 +343,7 @@ def _run(action):
 
 
 def _video_ext(fmt: str) -> str:
+    """Validate the requested video output format."""
     if fmt not in ("mp4", "webm", "mov"):
         raise ToolError("Video format must be mp4, webm, or mov.")
     return fmt
@@ -454,6 +455,7 @@ def create_upload_link(filename: str) -> UploadLink:
     user = current_user()
 
     def body():
+        """Sign an upload link for the new library object."""
         media_id = new_media_id(normalize_extension(filename))
         from media_storage import UPLOAD_URL_TTL_SECONDS, content_type_for
 
@@ -474,6 +476,7 @@ def get_download_link(media_id: str) -> MediaItem:
     user = current_user()
 
     def body():
+        """Find the user’s file and issue its download link."""
         validate_media_id(media_id)
         for obj in storage().list(user):
             if obj.media_id == media_id:
@@ -501,6 +504,7 @@ def inspect_media(media_id: str) -> MediaInfo:
     user = current_user()
 
     def body():
+        """Read the stored file and inspect its format-specific metadata."""
         with Workspace(user) as ws:
             path = ws.fetch(media_id)
             kind = media_kind(media_id)
@@ -531,6 +535,7 @@ def trim_video(media_id: str, start_seconds: float, end_seconds: float | None = 
     user = current_user()
 
     def body():
+        """Trim the selected range and store the new file."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(_video_ext(output_format))
@@ -560,6 +565,7 @@ def transform_video(
         raise ToolError("Cropping needs crop_x, crop_y, crop_width, and crop_height.")
 
     def body():
+        """Apply the requested video transforms and store the result."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(_video_ext(output_format))
@@ -581,6 +587,7 @@ def join_videos(media_ids: list[str], width: int = 1920, height: int = 1080,
         raise ToolError("Output size must be at most 3840x2160.")
 
     def body():
+        """Load the source clips and store their joined output."""
         with Workspace(user) as ws:
             sources = [ws.fetch(media_id, "video") for media_id in media_ids]
             output = ws.output(_video_ext(output_format))
@@ -597,6 +604,7 @@ def add_audio_to_video(video_id: str, audio_id: str, replace_original: bool = Fa
     user = current_user()
 
     def body():
+        """Combine the video and audio sources into a new file."""
         with Workspace(user) as ws:
             video = ws.fetch(video_id, "video")
             audio = ws.fetch(audio_id, {"audio", "video"})
@@ -615,6 +623,7 @@ def add_text_to_video(media_id: str, text: str, position: Literal["top", "center
     user = current_user()
 
     def body():
+        """Render the caption onto a copy of the user’s video."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output("mp4")
@@ -631,6 +640,7 @@ def extract_audio(media_id: str, output_format: Literal["mp3", "wav", "m4a"] = "
     user = current_user()
 
     def body():
+        """Extract and save the audio track in the requested format."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(output_format)
@@ -647,6 +657,7 @@ def capture_frame(media_id: str, at_seconds: float = 0.0,
     user = current_user()
 
     def body():
+        """Save the requested video frame as an image."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(output_format)
@@ -675,6 +686,7 @@ def edit_image(media_id: str, operations: list[dict], output_format: str | None 
     user = current_user()
 
     def body():
+        """Apply the image operations and store the result."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "image")
             ext = normalize_extension(output_format or media_id)
@@ -694,6 +706,7 @@ def layer_images(base_id: str, overlay_id: str, x: int = 0, y: int = 0, scale: f
     user = current_user()
 
     def body():
+        """Composite the two source images and save a new PNG."""
         with Workspace(user) as ws:
             base = ws.fetch(base_id, "image")
             overlay = ws.fetch(overlay_id, "image")
@@ -716,6 +729,7 @@ def read_pdf_text(media_id: str, pages: list[int] | None = None) -> PdfText:
     user = current_user()
 
     def body():
+        """Extract text from the requested PDF pages."""
         with Workspace(user) as ws:
             return PdfText(media_id=media_id, text=engine.pdf_extract_text(ws.fetch(media_id, "pdf"), pages))
 
@@ -732,6 +746,7 @@ def organize_pdf(media_id: str, pages: list[int], rotate: dict[str, int] | None 
     user = current_user()
 
     def body():
+        """Write a new PDF with the requested page order and rotations."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -749,6 +764,7 @@ def merge_pdfs(media_ids: list[str]) -> MediaItem:
         raise ToolError("Merge between 2 and 50 PDFs.")
 
     def body():
+        """Load the selected PDFs and store the merged document."""
         with Workspace(user) as ws:
             sources = [ws.fetch(media_id, "pdf") for media_id in media_ids]
             output = ws.output("pdf")
@@ -767,6 +783,7 @@ def add_text_to_pdf(media_id: str, page: int, text: str, x: float, y: float,
         raise ToolError("x and y must be between 0 and 1.")
 
     def body():
+        """Write the text to a copy of the selected PDF."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -782,6 +799,7 @@ def fill_pdf_form(media_id: str, values: dict[str, str]) -> MediaItem:
     user = current_user()
 
     def body():
+        """Fill the supplied form fields in a new PDF."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -797,6 +815,7 @@ def watermark_pdf(media_id: str, text: str, opacity: float = 0.15) -> MediaItem:
     user = current_user()
 
     def body():
+        """Apply the watermark to a copy of the PDF."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")

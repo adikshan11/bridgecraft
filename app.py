@@ -524,6 +524,7 @@ def security_headers(inner):
 
 
 def create_asgi_app():
+    """Assemble the web and MCP routes and manage their shared lifetime."""
     mcp_app = mcp.streamable_http_app(
         streamable_http_path="/",
         transport_security=TransportSecuritySettings(allowed_hosts=mcp_allowed_hosts()),
@@ -541,6 +542,7 @@ def create_asgi_app():
     app_names = {hosted["name"] for hosted in HOSTED_APPS}
 
     def craft_app_of(arguments):
+        """Find the app associated with a Studio tool call."""
         if arguments.get("app") in app_names:
             return arguments["app"]
         session = craft_sessions.manager.sessions.get(str(arguments.get("session_id", "")))
@@ -552,6 +554,7 @@ def create_asgi_app():
 
     @asynccontextmanager
     async def lifespan(_app):
+        """Start the MCP sessions and shut down shared background work."""
         async with mcp.session_manager.run(), studio.session_manager.run(), editing.session_manager.run():
             sweeper = asyncio.create_task(sweep_expired_files_forever())
             counter = asyncio.create_task(usage.flush_forever(storage))
@@ -582,6 +585,7 @@ def create_asgi_app():
     moved_to = os.environ.get("MOVED_TO", "").rstrip("/")
 
     async def dispatch(scope, receive, send):
+        """Route each request to the matching MCP resource or website."""
         path = scope.get("path", "")
         if moved_to and scope["type"] == "http" and path != "/health":
             query = scope.get("query_string", b"").decode("latin-1")

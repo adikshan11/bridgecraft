@@ -167,6 +167,7 @@ class IdentityAndIsolationTests(StudioTestCase):
                 engine.fetch_url(url, self.tmp / "out.png", 1000)
 
     async def test_signed_out_http_requests_get_oauth_challenge(self):
+        """Verify the full Studio endpoint advertises its OAuth resource."""
         from mcp.shared.auth_utils import check_resource_allowed
 
         with patch.dict(
