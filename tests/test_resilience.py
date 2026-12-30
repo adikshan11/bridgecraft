@@ -298,14 +298,19 @@ class LoadGuardTests(unittest.TestCase):
 
     def test_beyond_the_concurrency_cap_the_answer_is_503_with_retry_after(self):
         async def run():
+            """Fill the cap, then call website, connector and lookalike paths."""
             hold = asyncio.Event()
             app = resilience.load_guard(self.served(hold=hold), limit=1000, window=10, max_inflight=2, header_name="")
             busy = [asyncio.create_task(self.call(app, client=(f"9.9.9.{i}", i))) for i in range(2)]
             await asyncio.sleep(0.05)
             shed = await self.call(app, client=("8.8.8.8", 9))
             connector = asyncio.create_task(self.call(app, "/studio", client=("7.7.7.7", 8)))
+            editing = asyncio.create_task(self.call(app, "/edit", client=("6.6.6.6", 7)))
             await asyncio.sleep(0.05)
+            lookalike = await self.call(app, "/editx", client=("5.5.5.5", 6))
             hold.set()
+            self.assertEqual((await editing)[0], 200)
+            self.assertEqual(lookalike[0], 503)
             return shed, await connector, [await task for task in busy]
 
         shed, connector, busy = asyncio.run(run())

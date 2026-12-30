@@ -45,6 +45,7 @@ from media_storage import (
 )
 
 STUDIO_PATH = "/studio"
+EDIT_PATH = "/edit"
 SITE_URL = os.environ.get("PUBLIC_BASE_URL", "https://bridgecraft.onrender.com").rstrip("/")
 MAX_FILE_BYTES = int(os.environ.get("STUDIO_MAX_FILE_MB", "500")) * 1_000_000
 USER_QUOTA_BYTES = int(os.environ.get("STUDIO_USER_QUOTA_MB", "5000")) * 1_000_000
@@ -114,7 +115,8 @@ class JwtTokenVerifier:
         return await anyio.to_thread.run_sync(self.verify_connector_token, token)
 
 
-def _auth_config(public_base_url: str | None = None):
+def _auth_config(public_base_url: str | None = None, path: str = STUDIO_PATH):
+    """Build the verifier and protected-resource metadata for an MCP endpoint."""
     issuer = os.environ.get("OAUTH_ISSUER")
     if not issuer:
         return None, None
@@ -123,7 +125,7 @@ def _auth_config(public_base_url: str | None = None):
         if public_base_url is not None
         else os.environ.get("PUBLIC_BASE_URL", SITE_URL)
     ).rstrip("/")
-    audience = connector_auth.connector_audience(base_url, STUDIO_PATH)
+    audience = connector_auth.connector_audience(base_url, path)
     verifier = JwtTokenVerifier(issuer, os.environ.get("OAUTH_JWKS_URL"), audience=audience)
     settings = AuthSettings(
         issuer_url=issuer,
@@ -137,21 +139,51 @@ def _auth_config(public_base_url: str | None = None):
 
 _verifier, _auth_settings = _auth_config()
 
+STUDIO_ICONS = [
+    Icon(src=f"{SITE_URL}/static/bridgecraft-512.png", mimeType="image/png", sizes=["512x512"]),
+    Icon(src=f"{SITE_URL}/static/bridgecraft-32.png", mimeType="image/png", sizes=["32x32"]),
+    Icon(src=f"{SITE_URL}/static/bridgecraft.svg", mimeType="image/svg+xml", sizes=["any"]),
+]
+
 studio = MCPServer(
     "bridgecraft",
     title="BridgeCraft Studio",
     description="Edit video, images, and PDFs (including e-signatures) in your own BridgeCraft workspace.",
     website_url=SITE_URL,
-    icons=[
-        Icon(src=f"{SITE_URL}/static/bridgecraft-512.png", mimeType="image/png", sizes=["512x512"]),
-        Icon(src=f"{SITE_URL}/static/bridgecraft-32.png", mimeType="image/png", sizes=["32x32"]),
-        Icon(src=f"{SITE_URL}/static/bridgecraft.svg", mimeType="image/svg+xml", sizes=["any"]),
-    ],
+    icons=STUDIO_ICONS,
     version="1.0.0",
     instructions=STUDIO_INSTRUCTIONS,
     token_verifier=_verifier,
     auth=_auth_settings,
 )
+
+_edit_verifier, _edit_auth = _auth_config(path=EDIT_PATH)
+editing = MCPServer(
+    "bridgecraft-editing",
+    title="BridgeCraft MCP",
+    description="Edit video, audio, images, and PDFs in your BridgeCraft workspace.",
+    website_url=SITE_URL,
+    icons=STUDIO_ICONS,
+    version="1.0.0",
+    token_verifier=_edit_verifier,
+    auth=_edit_auth,
+)
+
+
+def editing_tool(*, title: str, annotations: ToolAnnotations, structured_output: bool | None = True):
+    """Opt a fixed editing operation into both servers with directory annotations."""
+
+    def register(tool):
+        """Register the existing implementation on each server."""
+        studio.tool(title=title, annotations=annotations, structured_output=structured_output)(tool)
+        editing.tool(
+            title=title,
+            annotations=annotations.model_copy(update={"title": title}),
+            structured_output=structured_output,
+        )(tool)
+        return tool
+
+    return register
 
 
 # --------------------------------------------------------------------------- #
@@ -311,6 +343,7 @@ def _run(action):
 
 
 def _video_ext(fmt: str) -> str:
+    """Validate the requested video output format."""
     if fmt not in ("mp4", "webm", "mov"):
         raise ToolError("Video format must be mp4, webm, or mov.")
     return fmt
@@ -325,7 +358,7 @@ CREATE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempoten
 # --------------------------------------------------------------------------- #
 
 
-@studio.tool(title="List my media", annotations=READ, structured_output=True)
+@editing_tool(title="List my media", annotations=READ, structured_output=True)
 def list_media(kind: Literal["all", "video", "image", "audio", "pdf", "document", "presentation", "project"] = "all", limit: int = 50) -> MediaList:
     """List files in the user's BridgeCraft Studio library, newest first."""
     user = current_user()
@@ -400,6 +433,7 @@ def import_chat_files(files: Annotated[list[ChatFile], Field(min_length=1, max_l
     user = current_user()
 
     def body():
+        """Copy the attached files into the user’s library."""
         _check_quota(user, 0)
         items = []
         for file in files:
@@ -413,7 +447,7 @@ def import_chat_files(files: Annotated[list[ChatFile], Field(min_length=1, max_l
     return _run(body)
 
 
-@studio.tool(title="Create upload link", annotations=CREATE, structured_output=True)
+@editing_tool(title="Create upload link", annotations=CREATE, structured_output=True)
 def create_upload_link(filename: str) -> UploadLink:
     """Create a 15-minute link the user can PUT a file to directly, for large files.
 
@@ -422,6 +456,7 @@ def create_upload_link(filename: str) -> UploadLink:
     user = current_user()
 
     def body():
+        """Sign an upload link for the new library object."""
         media_id = new_media_id(normalize_extension(filename))
         from media_storage import UPLOAD_URL_TTL_SECONDS, content_type_for
 
@@ -436,12 +471,13 @@ def create_upload_link(filename: str) -> UploadLink:
     return _run(body)
 
 
-@studio.tool(title="Get download link", annotations=READ, structured_output=True)
+@editing_tool(title="Get download link", annotations=READ, structured_output=True)
 def get_download_link(media_id: str) -> MediaItem:
     """Get a fresh temporary download link for one of the user's files."""
     user = current_user()
 
     def body():
+        """Find the user’s file and issue its download link."""
         validate_media_id(media_id)
         for obj in storage().list(user):
             if obj.media_id == media_id:
@@ -451,8 +487,9 @@ def get_download_link(media_id: str) -> MediaItem:
     return _run(body)
 
 
-@studio.tool(
+@editing_tool(
     title="Delete media",
+    structured_output=None,
     annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False),
 )
 def delete_media(media_id: str) -> str:
@@ -462,12 +499,13 @@ def delete_media(media_id: str) -> str:
     return f"Deleted {media_id}."
 
 
-@studio.tool(title="Inspect media", annotations=READ, structured_output=True)
+@editing_tool(title="Inspect media", annotations=READ, structured_output=True)
 def inspect_media(media_id: str) -> MediaInfo:
     """Show duration, resolution, codecs, page count, or image size for a file."""
     user = current_user()
 
     def body():
+        """Read the stored file and inspect its format-specific metadata."""
         with Workspace(user) as ws:
             path = ws.fetch(media_id)
             kind = media_kind(media_id)
@@ -478,7 +516,7 @@ def inspect_media(media_id: str) -> MediaInfo:
                 details = {"width": image.width, "height": image.height, "mode": image.mode}
             elif kind in ("document", "presentation", "project"):
                 details = {"size_bytes": path.stat().st_size,
-                           "hint": "Open it with open_craft_session to read or edit it."}
+                           "hint": "Reading or editing it needs open_craft_session on the /studio connector."}
             else:
                 details = engine.probe(path)
             return MediaInfo(media_id=media_id, kind=kind, details=details)
@@ -491,13 +529,14 @@ def inspect_media(media_id: str) -> MediaInfo:
 # --------------------------------------------------------------------------- #
 
 
-@studio.tool(title="Trim video or audio", annotations=CREATE, structured_output=True)
+@editing_tool(title="Trim video or audio", annotations=CREATE, structured_output=True)
 def trim_video(media_id: str, start_seconds: float, end_seconds: float | None = None,
                output_format: str = "mp4") -> MediaItem:
     """Cut a clip from `start_seconds` to `end_seconds` (or to the end)."""
     user = current_user()
 
     def body():
+        """Trim the selected range and store the new file."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(_video_ext(output_format))
@@ -507,7 +546,7 @@ def trim_video(media_id: str, start_seconds: float, end_seconds: float | None = 
     return _run(body)
 
 
-@studio.tool(title="Transform video", annotations=CREATE, structured_output=True)
+@editing_tool(title="Transform video", annotations=CREATE, structured_output=True)
 def transform_video(
     media_id: str,
     max_height: int | None = None,
@@ -527,6 +566,7 @@ def transform_video(
         raise ToolError("Cropping needs crop_x, crop_y, crop_width, and crop_height.")
 
     def body():
+        """Apply the requested video transforms and store the result."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(_video_ext(output_format))
@@ -537,7 +577,7 @@ def transform_video(
     return _run(body)
 
 
-@studio.tool(title="Join videos", annotations=CREATE, structured_output=True)
+@editing_tool(title="Join videos", annotations=CREATE, structured_output=True)
 def join_videos(media_ids: list[str], width: int = 1920, height: int = 1080,
                 output_format: str = "mp4") -> MediaItem:
     """Join 2-20 clips in order into one video, letterboxing them to width x height."""
@@ -548,6 +588,7 @@ def join_videos(media_ids: list[str], width: int = 1920, height: int = 1080,
         raise ToolError("Output size must be at most 3840x2160.")
 
     def body():
+        """Load the source clips and store their joined output."""
         with Workspace(user) as ws:
             sources = [ws.fetch(media_id, "video") for media_id in media_ids]
             output = ws.output(_video_ext(output_format))
@@ -557,13 +598,14 @@ def join_videos(media_ids: list[str], width: int = 1920, height: int = 1080,
     return _run(body)
 
 
-@studio.tool(title="Add audio to video", annotations=CREATE, structured_output=True)
+@editing_tool(title="Add audio to video", annotations=CREATE, structured_output=True)
 def add_audio_to_video(video_id: str, audio_id: str, replace_original: bool = False,
                        music_volume: float = 0.35) -> MediaItem:
     """Add a music or voice-over track, mixed under the original audio or replacing it."""
     user = current_user()
 
     def body():
+        """Combine the video and audio sources into a new file."""
         with Workspace(user) as ws:
             video = ws.fetch(video_id, "video")
             audio = ws.fetch(audio_id, {"audio", "video"})
@@ -574,7 +616,7 @@ def add_audio_to_video(video_id: str, audio_id: str, replace_original: bool = Fa
     return _run(body)
 
 
-@studio.tool(title="Add caption to video", annotations=CREATE, structured_output=True)
+@editing_tool(title="Add caption to video", annotations=CREATE, structured_output=True)
 def add_text_to_video(media_id: str, text: str, position: Literal["top", "center", "bottom"] = "bottom",
                       font_size: int = 48, start_seconds: float | None = None,
                       end_seconds: float | None = None) -> MediaItem:
@@ -582,6 +624,7 @@ def add_text_to_video(media_id: str, text: str, position: Literal["top", "center
     user = current_user()
 
     def body():
+        """Render the caption onto a copy of the user’s video."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output("mp4")
@@ -592,12 +635,13 @@ def add_text_to_video(media_id: str, text: str, position: Literal["top", "center
     return _run(body)
 
 
-@studio.tool(title="Extract audio", annotations=CREATE, structured_output=True)
+@editing_tool(title="Extract audio", annotations=CREATE, structured_output=True)
 def extract_audio(media_id: str, output_format: Literal["mp3", "wav", "m4a"] = "mp3") -> MediaItem:
     """Save a video's soundtrack as an audio file."""
     user = current_user()
 
     def body():
+        """Extract and save the audio track in the requested format."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(output_format)
@@ -607,13 +651,14 @@ def extract_audio(media_id: str, output_format: Literal["mp3", "wav", "m4a"] = "
     return _run(body)
 
 
-@studio.tool(title="Capture video frame", annotations=CREATE, structured_output=True)
+@editing_tool(title="Capture video frame", annotations=CREATE, structured_output=True)
 def capture_frame(media_id: str, at_seconds: float = 0.0,
                   output_format: Literal["png", "jpg"] = "png") -> MediaItem:
     """Save one frame of a video as an image, for thumbnails or further image editing."""
     user = current_user()
 
     def body():
+        """Save the requested video frame as an image."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "video")
             output = ws.output(output_format)
@@ -628,7 +673,7 @@ def capture_frame(media_id: str, at_seconds: float = 0.0,
 # --------------------------------------------------------------------------- #
 
 
-@studio.tool(title="Edit image", annotations=CREATE, structured_output=True)
+@editing_tool(title="Edit image", annotations=CREATE, structured_output=True)
 def edit_image(media_id: str, operations: list[dict], output_format: str | None = None,
                quality: int = 90) -> MediaItem:
     """Apply a sequence of image edits and save the result as a new image.
@@ -642,6 +687,7 @@ def edit_image(media_id: str, operations: list[dict], output_format: str | None 
     user = current_user()
 
     def body():
+        """Apply the image operations and store the result."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "image")
             ext = normalize_extension(output_format or media_id)
@@ -654,13 +700,14 @@ def edit_image(media_id: str, operations: list[dict], output_format: str | None 
     return _run(body)
 
 
-@studio.tool(title="Layer images", annotations=CREATE, structured_output=True)
+@editing_tool(title="Layer images", annotations=CREATE, structured_output=True)
 def layer_images(base_id: str, overlay_id: str, x: int = 0, y: int = 0, scale: float = 1.0,
                  opacity: float = 1.0) -> MediaItem:
     """Place one image (logo, sticker, cut-out) on top of another at x, y; saves a PNG."""
     user = current_user()
 
     def body():
+        """Composite the two source images and save a new PNG."""
         with Workspace(user) as ws:
             base = ws.fetch(base_id, "image")
             overlay = ws.fetch(overlay_id, "image")
@@ -677,19 +724,20 @@ def layer_images(base_id: str, overlay_id: str, x: int = 0, y: int = 0, scale: f
 # --------------------------------------------------------------------------- #
 
 
-@studio.tool(title="Read PDF text", annotations=READ, structured_output=True)
+@editing_tool(title="Read PDF text", annotations=READ, structured_output=True)
 def read_pdf_text(media_id: str, pages: list[int] | None = None) -> PdfText:
     """Extract text from all pages or the listed 1-based pages."""
     user = current_user()
 
     def body():
+        """Extract text from the requested PDF pages."""
         with Workspace(user) as ws:
             return PdfText(media_id=media_id, text=engine.pdf_extract_text(ws.fetch(media_id, "pdf"), pages))
 
     return _run(body)
 
 
-@studio.tool(title="Organize PDF pages", annotations=CREATE, structured_output=True)
+@editing_tool(title="Organize PDF pages", annotations=CREATE, structured_output=True)
 def organize_pdf(media_id: str, pages: list[int], rotate: dict[str, int] | None = None) -> MediaItem:
     """Create a new PDF from the listed 1-based pages in that order.
 
@@ -699,6 +747,7 @@ def organize_pdf(media_id: str, pages: list[int], rotate: dict[str, int] | None 
     user = current_user()
 
     def body():
+        """Write a new PDF with the requested page order and rotations."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -708,7 +757,7 @@ def organize_pdf(media_id: str, pages: list[int], rotate: dict[str, int] | None 
     return _run(body)
 
 
-@studio.tool(title="Merge PDFs", annotations=CREATE, structured_output=True)
+@editing_tool(title="Merge PDFs", annotations=CREATE, structured_output=True)
 def merge_pdfs(media_ids: list[str]) -> MediaItem:
     """Combine 2-50 PDFs in order into one new PDF."""
     user = current_user()
@@ -716,6 +765,7 @@ def merge_pdfs(media_ids: list[str]) -> MediaItem:
         raise ToolError("Merge between 2 and 50 PDFs.")
 
     def body():
+        """Load the selected PDFs and store the merged document."""
         with Workspace(user) as ws:
             sources = [ws.fetch(media_id, "pdf") for media_id in media_ids]
             output = ws.output("pdf")
@@ -725,7 +775,7 @@ def merge_pdfs(media_ids: list[str]) -> MediaItem:
     return _run(body)
 
 
-@studio.tool(title="Add text to PDF", annotations=CREATE, structured_output=True)
+@editing_tool(title="Add text to PDF", annotations=CREATE, structured_output=True)
 def add_text_to_pdf(media_id: str, page: int, text: str, x: float, y: float,
                     font_size: float = 12, color: str = "#000000") -> MediaItem:
     """Write text onto a page. x and y are fractions (0-1) of the page width/height from the top-left."""
@@ -734,6 +784,7 @@ def add_text_to_pdf(media_id: str, page: int, text: str, x: float, y: float,
         raise ToolError("x and y must be between 0 and 1.")
 
     def body():
+        """Write the text to a copy of the selected PDF."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -743,12 +794,13 @@ def add_text_to_pdf(media_id: str, page: int, text: str, x: float, y: float,
     return _run(body)
 
 
-@studio.tool(title="Fill PDF form", annotations=CREATE, structured_output=True)
+@editing_tool(title="Fill PDF form", annotations=CREATE, structured_output=True)
 def fill_pdf_form(media_id: str, values: dict[str, str]) -> MediaItem:
     """Fill a fillable PDF form. Use inspect_media first to confirm it has form fields."""
     user = current_user()
 
     def body():
+        """Fill the supplied form fields in a new PDF."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -758,12 +810,13 @@ def fill_pdf_form(media_id: str, values: dict[str, str]) -> MediaItem:
     return _run(body)
 
 
-@studio.tool(title="Watermark PDF", annotations=CREATE, structured_output=True)
+@editing_tool(title="Watermark PDF", annotations=CREATE, structured_output=True)
 def watermark_pdf(media_id: str, text: str, opacity: float = 0.15) -> MediaItem:
     """Stamp diagonal text such as DRAFT or CONFIDENTIAL across every page."""
     user = current_user()
 
     def body():
+        """Apply the watermark to a copy of the PDF."""
         with Workspace(user) as ws:
             source = ws.fetch(media_id, "pdf")
             output = ws.output("pdf")
@@ -1032,9 +1085,10 @@ async def close_craft_session(session_id: str) -> str:
     return f"Closed {session_id}."
 
 
-def create_studio_app(allowed_hosts: list[str]):
-    return studio.streamable_http_app(
-        streamable_http_path=STUDIO_PATH,
+def create_studio_app(allowed_hosts: list[str], *, server=studio, path: str = STUDIO_PATH):
+    """Serve a Studio MCP server at its protected-resource path."""
+    return server.streamable_http_app(
+        streamable_http_path=path,
         transport_security=TransportSecuritySettings(allowed_hosts=allowed_hosts),
     )
 

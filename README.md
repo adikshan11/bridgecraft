@@ -753,13 +753,14 @@ Each listing is submitted from the publisher's own account.
    GitHub sign-in proves ownership of the `io.github.adikshan11/` name. Raise
    `version` in `server.json` before each later publish.
 2. **Anthropic's directory** ([claude.ai/directory](https://claude.ai/directory)):
-   submit the `plugins/bridgecraft` plugin and the `/studio` server as a
-   connector from the developer portal at
+   submit the editing-only `/edit` server as a connector from the developer portal at
    [claude.ai/directory/manage](https://claude.ai/directory/manage). It needs a
    paid claude.ai plan, the privacy policy, terms, support page, icon and a test
-   account. Once approved, people find it by searching on claude.ai, in the
-   desktop app and in Cowork, and Claude Code loads it for them as
-   `bridgecraft@synced`.
+   account. Before submitting, register `https://bridgecraft.onrender.com/edit`
+   as its own OAuth API audience with the `connector` scope and Claude client
+   access. `/edit` exposes fixed file editing tools and accepts uploads through
+   the upload-link tool. The full `/studio` connector continues to serve ArtCraft
+   generation and Craft app sessions.
 3. **ChatGPT apps directory:** the listing's **Website**, icon, and "Developer
    mode" label come from the app submission, not from this server. Submit the
    `/studio` URL through the OpenAI Platform's app submission flow with a

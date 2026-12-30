@@ -384,6 +384,7 @@ class RequestPathTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(state.get("ended_at"))
 
     def test_account_route_deletes_files_for_the_connector_audience_only(self):
+        """Accept /studio and /edit tokens for account cleanup and refuse other audiences."""
         from app import app
 
         user = user_id_for(ISSUER, "user-1")
@@ -409,6 +410,24 @@ class RequestPathTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(done.status_code, 200)
         self.assertGreater(done.get_json()["deleted_files"], 0)
         self.assertNotIn(good, done.get_data(as_text=True))
+        self.assertFalse((self.tmp / object_key(user, media_id)).exists())
+
+        self.store.put_file(user, media_id, source)
+        edit_audience = connector_auth.connector_audience(studio_path="/edit")
+        edit_verifier = self.studio_mcp.JwtTokenVerifier(
+            ISSUER, f"{ISSUER}.well-known/jwks.json", audience=edit_audience)
+        edit_token = _jwt(private, sub="user-1", aud=edit_audience)
+        with (
+            patch.object(verifier._jwks, "get_signing_key_from_jwt", return_value=MagicMock(key=public)),
+            patch.object(edit_verifier._jwks, "get_signing_key_from_jwt", return_value=MagicMock(key=public)),
+            patch("studio_mcp._verifier", verifier),
+            patch("studio_mcp._edit_verifier", edit_verifier),
+            patch("studio_mcp.storage", return_value=self.store),
+        ):
+            refused = client.post("/account/close", headers={"Authorization": f"Bearer {wrong}"})
+            self.assertEqual(refused.status_code, 401)
+            done = client.post("/account/close", headers={"Authorization": f"Bearer {edit_token}"})
+        self.assertEqual(done.status_code, 200)
         self.assertFalse((self.tmp / object_key(user, media_id)).exists())
 
     def test_model_list_sends_no_token(self):
