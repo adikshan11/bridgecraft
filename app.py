@@ -462,6 +462,7 @@ def status_json():
 
 @app.get("/")
 def index():
+    """Render the home page with the app cards grouped by status."""
     from site_status import NOT_HOSTED_APPS, RELATED_PROJECTS, site_groups
     from studio_mcp import RETENTION_DAYS
 

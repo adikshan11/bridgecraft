@@ -129,6 +129,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
             )
 
     def test_site_groups_sort_every_card_by_status(self):
+        """Check each card lands in one status group and empty groups are dropped."""
         from site_status import NOT_HOSTED_APPS, RELATED_PROJECTS, site_groups
 
         hosted = [{"name": "wordcraft", "title": "WordCraft", "version": "0.22.0"},
