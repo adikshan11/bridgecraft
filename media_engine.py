@@ -12,6 +12,7 @@ import http.client
 import io
 import ipaddress
 import json
+import math
 import os
 import socket
 import ssl
@@ -262,8 +263,9 @@ def video_add_text(video: Path, output: Path, text: str, position: str, font_siz
     """Render a timed caption clipped to the displayed video frame."""
     if position not in ("top", "center", "bottom"):
         raise MediaError("Position must be top, center, or bottom.")
-    if (start is not None and start < 0) or (end is not None and end < 0) or (
-        start is not None and end is not None and end <= start
+    effective_start = 0 if start is None else start
+    if not math.isfinite(effective_start) or effective_start < 0 or (
+        end is not None and (not math.isfinite(end) or end <= effective_start)
     ):
         raise MediaError("Caption timing needs 0 <= start < end.")
     # Render the caption card with Pillow and composite via overlay so builds
@@ -306,7 +308,7 @@ def video_add_text(video: Path, output: Path, text: str, position: str, font_siz
     overlay_png = output.with_suffix(".caption.png")
     enable = ""
     if start is not None or end is not None:
-        enable = f":enable='between(t,{start or 0},{end if end is not None else 1e9})'"
+        enable = f":enable='between(t,{effective_start},{end if end is not None else 1e9})'"
     filter_graph = f"[0:v][1:v]overlay=x={left}:y={top}{enable}[v]"
     try:
         card.save(overlay_png, format="PNG")

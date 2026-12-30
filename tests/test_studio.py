@@ -334,6 +334,13 @@ class VideoTests(StudioTestCase):
                 engine.video_add_text(source, rendered, "Caption", "center", 32, None, None)
         self.assertFalse(card.exists())
 
+    def test_caption_rejects_invalid_intervals(self):
+        """Reject empty and nonfinite caption intervals before running FFmpeg."""
+        for start, end in ((None, 0), (0, 0), (2, 1), (float("nan"), 1), (0, float("inf"))):
+            with self.subTest(start=start, end=end), self.assertRaisesRegex(engine.MediaError, "Caption timing"):
+                engine.video_add_text(self.tmp / "missing.mp4", self.tmp / "out.mp4",
+                                      "Caption", "top", 32, start, end)
+
     def test_ffmpeg_refuses_playlists(self):
         playlist = self.tmp / "evil.mp4"
         playlist.write_text("#EXTM3U\n#EXTINF:1,\nfile:///etc/passwd\n")
