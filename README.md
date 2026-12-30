@@ -657,7 +657,8 @@ options (`mcp_args`) to the manifest.
 ### Deploy
 
 1. **OAuth (Auth0 shown; Clerk works the same way).** Create an API with
-   identifier `https://connect.getartcraft.com/mcp` and RS256 signing. Studio
+   identifier `https://bridgecraft.onrender.com/studio` (derived from `PUBLIC_BASE_URL` +
+   `/studio`) and RS256 signing, with a `connector` permission and *Allow Offline Access* enabled. Studio
    accepts a token only when the issuer, signature, expiry, audience and the
    `connector` scope all check out, and the audience has to be that identifier
    exactly. Any other audience is rejected. Enable *Dynamic Client Registration*

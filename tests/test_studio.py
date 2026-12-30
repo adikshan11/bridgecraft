@@ -167,22 +167,39 @@ class IdentityAndIsolationTests(StudioTestCase):
                 engine.fetch_url(url, self.tmp / "out.png", 1000)
 
     async def test_signed_out_http_requests_get_oauth_challenge(self):
-        from mcp.server.auth.settings import AuthSettings
-        from studio_mcp import JwtTokenVerifier
+        from mcp.shared.auth_utils import check_resource_allowed
 
+        with patch.dict(
+            os.environ,
+            {
+                "OAUTH_ISSUER": "https://idp.example/",
+                "PUBLIC_BASE_URL": "https://bridgecraft.onrender.com",
+            },
+            clear=False,
+        ):
+            verifier, auth_settings = studio_mcp._auth_config()
         server = studio_mcp.MCPServer(
             "t",
-            token_verifier=JwtTokenVerifier("https://idp.example", "https://idp.example/jwks.json"),
-            auth=AuthSettings(issuer_url="https://idp.example", resource_server_url="https://site.example/studio",
-                              validate_token_resource=False),
+            token_verifier=verifier,
+            auth=auth_settings,
         )
         app = server.streamable_http_app(streamable_http_path="/studio")
         with AsgiTestClient(app) as client:
             response = client.post("/studio", json={}, headers={"Host": "localhost"})
             self.assertEqual(response.status_code, 401)
-            self.assertIn("resource_metadata", response.headers["www-authenticate"])
-            metadata = client.get("/.well-known/oauth-protected-resource/studio").json()
-            self.assertEqual(metadata["authorization_servers"], ["https://idp.example"])
+            self.assertIn(
+                'resource_metadata="https://bridgecraft.onrender.com/.well-known/oauth-protected-resource/studio"',
+                response.headers["www-authenticate"],
+            )
+            meta_response = client.get("/.well-known/oauth-protected-resource/studio")
+            self.assertEqual(meta_response.status_code, 200)
+            metadata = meta_response.json()
+            self.assertEqual(metadata["resource"], "https://bridgecraft.onrender.com/studio")
+            self.assertEqual(metadata["authorization_servers"], ["https://idp.example/"])
+            self.assertEqual(metadata["scopes_supported"], ["connector"])
+            self.assertTrue(
+                check_resource_allowed("https://bridgecraft.onrender.com/studio", metadata["resource"])
+            )
 
 
 class ImageTests(StudioTestCase):

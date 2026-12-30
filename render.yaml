@@ -21,8 +21,8 @@ services:
       # OAuth (Auth0 or Clerk). See README "BridgeCraft Studio".
       - key: OAUTH_ISSUER
         sync: false
-      # The audience is fixed in the connector at
-      # https://connect.getartcraft.com/mcp. OAUTH_AUDIENCE is not read.
+      # The audience is derived from PUBLIC_BASE_URL + /studio (https://bridgecraft.onrender.com/studio).
+      # OAUTH_AUDIENCE is not read.
       # Retention is 7 days after the session ends. Any other value is ignored.
       - key: STUDIO_FILE_RETENTION_DAYS
         value: "7"
