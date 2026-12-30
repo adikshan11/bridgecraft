@@ -28,7 +28,7 @@ from artcraft_api import ArtCraftAPIError
 from media_storage import LocalStorage, S3Storage, StorageError, grant_key, object_key, reject_connector_token, user_id_for
 
 ISSUER = "https://artcraft-studio.us.auth0.com/"
-AUDIENCE = "https://connect.getartcraft.com/mcp"
+AUDIENCE = "https://bridgecraft.onrender.com/studio"
 CONNECTOR = "connector-token-not-for-upstream"
 EXCHANGED = "exchanged-token-for-artcraft"
 
@@ -58,7 +58,7 @@ class AudienceTests(unittest.TestCase):
 
     def test_rejects_a_token_for_any_other_audience(self):
         for audience in (
-            "https://bridgecraft.onrender.com/studio",
+            "https://connect.getartcraft.com/mcp",
             "https://api.storyteller.ai",
             [AUDIENCE, "https://api.storyteller.ai"],
             "",
@@ -68,6 +68,25 @@ class AudienceTests(unittest.TestCase):
                 connector_auth.access_token_from_jwt(token, self.public, ISSUER),
                 audience,
             )
+
+    def test_connector_audience_derives_from_public_base_url_and_refuses_artcraft_api(self):
+        with patch.dict(os.environ, {"OAUTH_AUDIENCE": "https://api.storyteller.ai"}, clear=False):
+            os.environ.pop("PUBLIC_BASE_URL", None)
+            self.assertEqual(connector_auth.connector_audience(), AUDIENCE)
+        self.assertEqual(
+            connector_auth.connector_audience("https://connect.getartcraft.com/", "/mcp"),
+            "https://connect.getartcraft.com/mcp",
+        )
+        with self.assertRaises(ValueError):
+            connector_auth.connector_audience("https://api.storyteller.ai", "")
+        self.assertIsNone(
+            connector_auth.access_token_from_jwt(
+                _jwt(self.key, aud="https://api.storyteller.ai"),
+                self.public,
+                ISSUER,
+                audience="https://api.storyteller.ai",
+            )
+        )
 
     def test_rejects_a_bad_issuer_expiry_or_scope(self):
         other = _private_key()

@@ -4,7 +4,8 @@
 """Connector sign-in, and the separate ArtCraft grant.
 
 The MCP client token is accepted only for this connector. Its audience is
-``https://connect.getartcraft.com/mcp`` and nothing else. Generation and library
+``<PUBLIC_BASE_URL>/studio`` (``https://bridgecraft.onrender.com/studio`` by
+default) and nothing else. Generation and library
 reads use a second token, from an exchange at the sign-in issuer, scoped only
 to those two uses. That token is stored encrypted under the user's prefix and
 nowhere else. It is not logged, not returned to the client, and not sent onward
@@ -31,10 +32,31 @@ from media_storage import StorageError, grant_key, session_key
 
 log = logging.getLogger(__name__)
 
-CONNECTOR_AUDIENCE = "https://connect.getartcraft.com/mcp"
+DEFAULT_PUBLIC_BASE_URL = "https://bridgecraft.onrender.com"
 CONNECTOR_SCOPE = "connector"
 EXCHANGED_SCOPES = frozenset({"generation", "library:read"})
 ARTCRAFT_API_AUDIENCE = "https://api.storyteller.ai"
+
+
+def connector_audience(public_base_url: str | None = None, studio_path: str = "/studio") -> str:
+    """Return the connector's RFC 8707 audience derived from its public URL.
+
+    Ignores ``OAUTH_AUDIENCE`` and refuses ``ARTCRAFT_API_AUDIENCE`` so the
+    connector token can never be issued for the upstream ArtCraft API.
+    """
+    base = (
+        public_base_url
+        if public_base_url is not None
+        else os.environ.get("PUBLIC_BASE_URL", DEFAULT_PUBLIC_BASE_URL)
+    ).strip().rstrip("/")
+    path = "/" + studio_path.strip("/") if studio_path.strip("/") else ""
+    audience = f"{base}{path}"
+    if not base or audience.rstrip("/") == ARTCRAFT_API_AUDIENCE.rstrip("/"):
+        raise ValueError("The connector audience must be this connector URL, not the ArtCraft API.")
+    return audience
+
+
+CONNECTOR_AUDIENCE = connector_audience()
 TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange"
 ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token"
 GENERATION_LIMIT_PER_HOUR = 30
@@ -83,10 +105,13 @@ def scopes_of(claims: dict) -> list[str]:
     return []
 
 
-def access_token_from_jwt(token: str, key, issuer: str) -> AccessToken | None:
+def access_token_from_jwt(token: str, key, issuer: str, audience: str | None = None) -> AccessToken | None:
     """Validate issuer, signature, expiry, audience and scopes. Audience must be exact."""
     import jwt
 
+    expected = CONNECTOR_AUDIENCE if audience is None else audience
+    if not expected or expected.rstrip("/") == ARTCRAFT_API_AUDIENCE.rstrip("/"):
+        return None
     try:
         claims = jwt.decode(
             token,
@@ -98,7 +123,7 @@ def access_token_from_jwt(token: str, key, issuer: str) -> AccessToken | None:
     except jwt.PyJWTError:
         return None
     # A list, or any other audience next to the connector's, is rejected.
-    if claims.get("aud") != CONNECTOR_AUDIENCE:
+    if claims.get("aud") != expected:
         return None
     scopes = scopes_of(claims)
     if CONNECTOR_SCOPE not in scopes:
@@ -108,7 +133,7 @@ def access_token_from_jwt(token: str, key, issuer: str) -> AccessToken | None:
         client_id=str(claims.get("azp") or claims.get("client_id") or ""),
         scopes=scopes,
         expires_at=int(claims["exp"]),
-        resource=CONNECTOR_AUDIENCE,
+        resource=expected,
         subject=str(claims["sub"]),
         claims={"iss": claims["iss"]},
     )

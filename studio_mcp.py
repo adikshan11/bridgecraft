@@ -86,11 +86,15 @@ class JwtTokenVerifier:
     is rejected, including when ``OAUTH_AUDIENCE`` names something else.
     """
 
-    def __init__(self, issuer: str, jwks_url: str | None = None):
+    def __init__(self, issuer: str, jwks_url: str | None = None, audience: str | None = None):
         import jwt
 
         self.issuer = issuer
-        self.audience = connector_auth.CONNECTOR_AUDIENCE
+        self.audience = (
+            connector_auth.connector_audience(SITE_URL, STUDIO_PATH)
+            if audience is None
+            else audience
+        )
         self._jwks = jwt.PyJWKClient(
             jwks_url or f"{issuer.rstrip('/')}/.well-known/jwks.json", cache_keys=True, lifespan=3600
         )
@@ -100,7 +104,9 @@ class JwtTokenVerifier:
             signing_key = self._jwks.get_signing_key_from_jwt(token)
         except Exception:
             return None
-        return connector_auth.access_token_from_jwt(token, signing_key.key, self.issuer)
+        return connector_auth.access_token_from_jwt(
+            token, signing_key.key, self.issuer, audience=self.audience
+        )
 
     async def verify_token(self, token: str) -> AccessToken | None:
         import anyio.to_thread
@@ -108,15 +114,21 @@ class JwtTokenVerifier:
         return await anyio.to_thread.run_sync(self.verify_connector_token, token)
 
 
-def _auth_config():
+def _auth_config(public_base_url: str | None = None):
     issuer = os.environ.get("OAUTH_ISSUER")
     if not issuer:
         return None, None
-    verifier = JwtTokenVerifier(issuer, os.environ.get("OAUTH_JWKS_URL"))
+    base_url = (
+        public_base_url
+        if public_base_url is not None
+        else os.environ.get("PUBLIC_BASE_URL", SITE_URL)
+    ).rstrip("/")
+    audience = connector_auth.connector_audience(base_url, STUDIO_PATH)
+    verifier = JwtTokenVerifier(issuer, os.environ.get("OAUTH_JWKS_URL"), audience=audience)
     settings = AuthSettings(
         issuer_url=issuer,
-        resource_server_url=connector_auth.CONNECTOR_AUDIENCE,
-        service_documentation_url=SITE_URL,
+        resource_server_url=audience,
+        service_documentation_url=base_url,
         required_scopes=[connector_auth.CONNECTOR_SCOPE],
         validate_token_resource=True,
     )
