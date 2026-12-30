@@ -143,6 +143,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         ],
     )
     def test_homepage_presents_unified_artcraft_integration(self, _list_projects):
+        """Check the homepage connector section and related project cards."""
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'<h1>Use <span class="hl">Craft apps</span> from AI apps</h1>', response.data)

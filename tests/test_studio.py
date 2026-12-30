@@ -295,6 +295,7 @@ class VideoTests(StudioTestCase):
         self.assertAlmostEqual(info["details"]["duration_seconds"], 1.0, delta=0.2)
 
     async def test_caption_timing_silent_clip_and_cleanup(self):
+        """Check audio preservation, timed rendering, and engine-level PNG cleanup."""
         clip = self.add(self.make_clip("audio.mp4", seconds=2))
         captioned = await self.call(
             "add_text_to_video", media_id=clip, text="Top line\nSecond line",
@@ -303,11 +304,10 @@ class VideoTests(StudioTestCase):
         info = await self.call("inspect_media", media_id=captioned["media_id"])
         codec_types = {s["codec_type"] for s in info["details"]["streams"]}
         self.assertEqual(codec_types, {"video", "audio"})
-        self.assertEqual(list(self.tmp.rglob("*.caption.png")), [])
 
         silent_path = self.tmp / "silent.mp4"
         subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x240:r=25:d=1",
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x240:r=25:d=2",
              "-c:v", "libx264", "-pix_fmt", "yuv420p", str(silent_path)],
             check=True,
         )
@@ -315,7 +315,24 @@ class VideoTests(StudioTestCase):
         silent_captioned = await self.call("add_text_to_video", media_id=silent_id, text="Silent ok", position="center")
         silent_info = await self.call("inspect_media", media_id=silent_captioned["media_id"])
         self.assertEqual({s["codec_type"] for s in silent_info["details"]["streams"]}, {"video"})
-        self.assertEqual(list(self.tmp.rglob("*.caption.png")), [])
+
+        source = silent_path
+        rendered = self.tmp / "rendered.mp4"
+        card = rendered.with_suffix(".caption.png")
+        engine.video_add_text(source, rendered, "Caption", "center", 32, 0.2, 1.5)
+        self.assertFalse(card.exists())
+        for timestamp, visible in ((0.08, False), (0.8, True), (1.8, False)):
+            with self.subTest(timestamp=timestamp):
+                frame = self.tmp / "rendered-frame.png"
+                engine.video_frame(rendered, frame, timestamp)
+                with Image.open(frame) as image:
+                    brightest_red = image.convert("RGB").getextrema()[0][1]
+                self.assertEqual(brightest_red > 180, visible)
+
+        with patch.object(engine, "_video_encode_args", return_value=["-invalid_caption_test_option"]):
+            with self.assertRaises(engine.MediaError):
+                engine.video_add_text(source, rendered, "Caption", "center", 32, None, None)
+        self.assertFalse(card.exists())
 
     def test_ffmpeg_refuses_playlists(self):
         playlist = self.tmp / "evil.mp4"

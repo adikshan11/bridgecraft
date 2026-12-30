@@ -259,12 +259,8 @@ def video_add_audio(video: Path, audio: Path, output: Path, replace: bool, music
 
 def video_add_text(video: Path, output: Path, text: str, position: str, font_size: int,
                    start: float | None, end: float | None):
-    positions = {
-        "top": "x=(W-w)/2:y=H*0.06",
-        "center": "x=(W-w)/2:y=(H-h)/2",
-        "bottom": "x=(W-w)/2:y=H*0.88-h",
-    }
-    if position not in positions:
+    """Render a timed caption clipped to the displayed video frame."""
+    if position not in ("top", "center", "bottom"):
         raise MediaError("Position must be top, center, or bottom.")
     if (start is not None and start < 0) or (end is not None and end < 0) or (
         start is not None and end is not None and end <= start
@@ -276,17 +272,42 @@ def video_add_text(video: Path, output: Path, text: str, position: str, font_siz
     font = _font(max(8, min(int(font_size), 200)))
     measure = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     bbox = measure.multiline_textbbox((0, 0), caption or " ", font=font)
+    stream_data = _run([
+        FFPROBE, "-v", "error", *FFMPEG_INPUT_GUARD, "-select_streams", "v:0",
+        "-show_streams", "-of", "json", str(video),
+    ])
+    streams = json.loads(stream_data).get("streams", [])
+    if not streams or not streams[0].get("width") or not streams[0].get("height"):
+        raise MediaError("The input has no video frame.")
+    stream = streams[0]
+    width, height = stream["width"], stream["height"]
+    rotation = next((side["rotation"] for side in stream.get("side_data_list", [])
+                     if "rotation" in side), 0)
+    if rotation % 180 == 90:
+        width, height = height, width
+
     pad = 18
-    card_w = min(max(1, int(bbox[2] - bbox[0])) + 2 * pad, 3840)
-    card_h = min(max(1, int(bbox[3] - bbox[1])) + 2 * pad, 2160)
-    card = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 115))
+    text_w = max(1, bbox[2] - bbox[0])
+    text_h = max(1, bbox[3] - bbox[1])
+    text_x = (width - text_w) // 2
+    text_y = int({"top": height * 0.06, "center": (height - text_h) / 2,
+                  "bottom": height * 0.88 - text_h}[position])
+    # Align to the chroma grid so FFmpeg preserves the overlay coordinates.
+    left = max(0, ((text_x - pad) // 2) * 2)
+    top = max(0, ((text_y - pad) // 2) * 2)
+    right = min(width, text_x + text_w + pad)
+    bottom = min(height, text_y + text_h + pad)
+    card = Image.new("RGBA", (right - left, bottom - top))
     draw = ImageDraw.Draw(card)
-    draw.multiline_text((pad - bbox[0], pad - bbox[1]), caption, font=font, fill=(255, 255, 255, 255))
+    draw.rectangle((max(0, text_x - pad - left), max(0, text_y - pad - top),
+                    right - left - 1, bottom - top - 1), fill=(0, 0, 0, 115))
+    draw.multiline_text((text_x - left - bbox[0], text_y - top - bbox[1]),
+                        caption, font=font, fill=(255, 255, 255, 255))
     overlay_png = output.with_suffix(".caption.png")
     enable = ""
     if start is not None or end is not None:
         enable = f":enable='between(t,{start or 0},{end if end is not None else 1e9})'"
-    filter_graph = f"[0:v][1:v]overlay={positions[position]}{enable}[v]"
+    filter_graph = f"[0:v][1:v]overlay=x={left}:y={top}{enable}[v]"
     try:
         card.save(overlay_png, format="PNG")
         args = [
