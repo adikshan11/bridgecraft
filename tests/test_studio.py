@@ -294,6 +294,29 @@ class VideoTests(StudioTestCase):
         info = await self.call("inspect_media", media_id=result["media_id"])
         self.assertAlmostEqual(info["details"]["duration_seconds"], 1.0, delta=0.2)
 
+    async def test_caption_timing_silent_clip_and_cleanup(self):
+        clip = self.add(self.make_clip("audio.mp4", seconds=2))
+        captioned = await self.call(
+            "add_text_to_video", media_id=clip, text="Top line\nSecond line",
+            position="top", start_seconds=0.2, end_seconds=1.5,
+        )
+        info = await self.call("inspect_media", media_id=captioned["media_id"])
+        codec_types = {s["codec_type"] for s in info["details"]["streams"]}
+        self.assertEqual(codec_types, {"video", "audio"})
+        self.assertEqual(list(self.tmp.rglob("*.caption.png")), [])
+
+        silent_path = self.tmp / "silent.mp4"
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x240:r=25:d=1",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", str(silent_path)],
+            check=True,
+        )
+        silent_id = self.add(silent_path)
+        silent_captioned = await self.call("add_text_to_video", media_id=silent_id, text="Silent ok", position="center")
+        silent_info = await self.call("inspect_media", media_id=silent_captioned["media_id"])
+        self.assertEqual({s["codec_type"] for s in silent_info["details"]["streams"]}, {"video"})
+        self.assertEqual(list(self.tmp.rglob("*.caption.png")), [])
+
     def test_ffmpeg_refuses_playlists(self):
         playlist = self.tmp / "evil.mp4"
         playlist.write_text("#EXTM3U\n#EXTINF:1,\nfile:///etc/passwd\n")

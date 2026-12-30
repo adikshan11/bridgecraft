@@ -260,24 +260,45 @@ def video_add_audio(video: Path, audio: Path, output: Path, replace: bool, music
 def video_add_text(video: Path, output: Path, text: str, position: str, font_size: int,
                    start: float | None, end: float | None):
     positions = {
-        "top": "x=(w-text_w)/2:y=h*0.06",
-        "center": "x=(w-text_w)/2:y=(h-text_h)/2",
-        "bottom": "x=(w-text_w)/2:y=h*0.88-text_h",
+        "top": "x=(W-w)/2:y=H*0.06",
+        "center": "x=(W-w)/2:y=(H-h)/2",
+        "bottom": "x=(W-w)/2:y=H*0.88-h",
     }
     if position not in positions:
         raise MediaError("Position must be top, center, or bottom.")
-    # textfile avoids every drawtext escaping pitfall for user-supplied captions.
-    text_file = output.with_suffix(".txt")
-    text_file.write_text(text[:500], encoding="utf-8")
+    if (start is not None and start < 0) or (end is not None and end < 0) or (
+        start is not None and end is not None and end <= start
+    ):
+        raise MediaError("Caption timing needs 0 <= start < end.")
+    # Render the caption card with Pillow and composite via overlay so builds
+    # without libfreetype/drawtext work and user text never hits filter escaping.
+    caption = text[:500]
+    font = _font(max(8, min(int(font_size), 200)))
+    measure = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    bbox = measure.multiline_textbbox((0, 0), caption or " ", font=font)
+    pad = 18
+    card_w = min(max(1, int(bbox[2] - bbox[0])) + 2 * pad, 3840)
+    card_h = min(max(1, int(bbox[3] - bbox[1])) + 2 * pad, 2160)
+    card = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 115))
+    draw = ImageDraw.Draw(card)
+    draw.multiline_text((pad - bbox[0], pad - bbox[1]), caption, font=font, fill=(255, 255, 255, 255))
+    overlay_png = output.with_suffix(".caption.png")
     enable = ""
     if start is not None or end is not None:
         enable = f":enable='between(t,{start or 0},{end if end is not None else 1e9})'"
-    drawtext = (
-        f"drawtext=textfile='{text_file}':fontcolor=white:fontsize={font_size}:"
-        f"box=1:boxcolor=black@0.45:boxborderw=18:{positions[position]}{enable}"
-    )
-    args = [FFMPEG, "-y", "-v", "error", *FFMPEG_INPUT_GUARD, "-i", str(video), "-vf", drawtext]
-    _run(args + _video_encode_args(output.suffix[1:]) + [str(output)])
+    filter_graph = f"[0:v][1:v]overlay={positions[position]}{enable}[v]"
+    try:
+        card.save(overlay_png, format="PNG")
+        args = [
+            FFMPEG, "-y", "-v", "error",
+            *FFMPEG_INPUT_GUARD, "-i", str(video),
+            *FFMPEG_INPUT_GUARD, "-i", str(overlay_png),
+            "-filter_complex", filter_graph,
+            "-map", "[v]", "-map", "0:a?",
+        ]
+        _run(args + _video_encode_args(output.suffix[1:]) + [str(output)])
+    finally:
+        overlay_png.unlink(missing_ok=True)
 
 
 def extract_audio(video: Path, output: Path):
