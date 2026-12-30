@@ -611,6 +611,9 @@ shared server:
   [craft-anything#3395](https://github.com/storytold/craft-anything/pull/3395));
   they will be tested once their next releases ship. Craft Anything also runs
   commands, installs engines and opens websites, so it needs that checked too.
+  The GridCraft and StencilCraft nightly builds include their locks, but their Linux
+  nightly downloads don't include the command-line build (`gridcraft-cli`,
+  `stencilcraft-cli`) that BridgeCraft runs, so they stay unhosted until a release ships one.
 - **FontCraft 0.2.0** is a desktop font manager with no MCP server yet.
 - Shared confinement crate work (`craft-confine`) is open in
   [storytold/craft-libs#12912](https://github.com/storytold/craft-libs/pull/12912).

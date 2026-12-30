@@ -25,16 +25,18 @@ SWEEP_LATE_AFTER = timedelta(hours=2)
 _NO_LOCK = "Its command-line build can't be locked to one user's folder yet. The open pull requests below add that lock."
 NOT_HOSTED_APPS = [
     {"name": "filmcraft", "title": "FilmCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
-     "prs": [4289, 1657]},
+     "prs": [4289, 1657], "group": "review"},
     {"name": "lightcraft", "title": "LightCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
-     "prs": [3744]},
-    {"name": "gridcraft", "title": "GridCraft", "short": "Waiting for next release",
-     "reason": "Its folder lock merged after v0.20.0, and fail-closed startup is in review. I'll test it once the next release ships.",
+     "prs": [3744], "group": "review"},
+    {"name": "gridcraft", "title": "GridCraft", "short": "Waiting for next release", "group": "waiting",
+     "reason": "Its folder lock merged after v0.20.0, and fail-closed startup is in review. Its nightly builds have the lock, "
+               "but they don't include the command-line build I'd host. I'll host it once a release ships one.",
      "prs": [2739, 6090]},
-    {"name": "stencilcraft", "title": "StencilCraft", "short": "Waiting for next release",
-     "reason": "Its folder lock merged after v0.1.1. I'll test it once the next release ships.",
+    {"name": "stencilcraft", "title": "StencilCraft", "short": "Waiting for next release", "group": "waiting",
+     "reason": "Its folder lock merged after v0.1.1. Its nightly builds have the lock, but they don't include the "
+               "command-line build I'd host. I'll host it once a release ships one.",
      "prs": [332]},
-    {"name": "craft-anything", "title": "Craft Anything", "short": "Waiting for next release",
+    {"name": "craft-anything", "title": "Craft Anything", "short": "Waiting for next release", "group": "waiting",
      "reason": "Its folder lock merged after v0.7.0. It also runs commands, installs tools and opens websites, "
                "so I'll test it once the next release ships.",
      "prs": [3395], "issues": [833]},
@@ -51,6 +53,7 @@ for _app in NOT_HOSTED_APPS:
 RELATED_PROJECTS = [
     {
         "name": "craft-launcher",
+        "group": "other",
         "title": "ArtCraft Launcher",
         "status": "Installs and updates Craft apps locally · latest stable v0.21.3",
         "repo_url": "https://github.com/storytold/craft-launcher",
@@ -59,6 +62,7 @@ RELATED_PROJECTS = [
     },
     {
         "name": "fontcraft",
+        "group": "other",
         "title": "FontCraft",
         "status": "ArtCraft font manager · v0.2.0; desktop app with no MCP server yet",
         "repo_url": "https://github.com/storytold/fontcraft",
@@ -67,6 +71,7 @@ RELATED_PROJECTS = [
     },
     {
         "name": "loopcraft",
+        "group": "review",
         "title": "LoopCraft",
         "status": "ArtCraft pattern music studio · in development, no stable release yet; folder lock in review",
         "repo_url": "https://github.com/storytold/loopcraft",
@@ -77,6 +82,7 @@ RELATED_PROJECTS = [
     },
     {
         "name": "boxcraft",
+        "group": "other",
         "title": "BoxCraft",
         "status": "ArtCraft virtual machine manager · in development, no stable release yet",
         "repo_url": "https://github.com/storytold/boxcraft",
@@ -85,6 +91,7 @@ RELATED_PROJECTS = [
     },
     {
         "name": "solidcraft",
+        "group": "review",
         "title": "SolidCraft",
         "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock in review",
         "repo_url": "https://github.com/Tangency-Labs/SolidCraft",
@@ -95,6 +102,7 @@ RELATED_PROJECTS = [
     },
     {
         "name": "mailcraft",
+        "group": "other",
         "title": "MailCraft",
         "status": "Community email client in ArtCraft Launcher · latest stable v0.19.0",
         "repo_url": "https://github.com/UCSLabs/mailcraft",
@@ -103,6 +111,29 @@ RELATED_PROJECTS = [
     },
 ]
 
+
+# The app cards on the site, in this order. A group with no cards is left out of the page.
+SITE_GROUPS = (
+    ("hosted", "Hosted, stable release"),
+    ("nightly", "Hosted, nightly build"),
+    ("review", "Folder lock in review"),
+    ("waiting", "Waiting for a release"),
+    ("other", "Other tools not hosted"),
+)
+
+
+def site_groups(hosted_apps: list[dict], not_hosted_apps: list[dict], related_projects: list[dict]) -> list[dict]:
+    """Every card on the site, sorted into status groups. A hosted app whose pinned version is a nightly build
+    goes in the nightly group, so a nightly pin never reads as a stable release."""
+    members = {key: [] for key, _ in SITE_GROUPS}
+    for app in hosted_apps:
+        key = "nightly" if "-nightly." in app["version"] else "hosted"
+        members[key].append({**app, "card": "hosted"})
+    for app in not_hosted_apps:
+        members[app["group"]].append({**app, "card": "off"})
+    for project in related_projects:
+        members[project["group"]].append({**project, "card": "project"})
+    return [{"id": key, "title": title, "cards": members[key]} for key, title in SITE_GROUPS if members[key]]
 
 def _duration(seconds: float) -> str:
     minutes = int(seconds // 60)

@@ -190,50 +190,51 @@
           "cadcraft": "2D CAD",
           "anicraft": "2D animation",
         } %}
+        {% for group in app_groups %}
+        <h3 class="app-group-title">{{ group.title }}</h3>
         <ul class="app-grid">
-          {% for app in hosted_apps %}
+          {% for item in group.cards %}
+          {% if item.card == "hosted" %}
           <li>
-            <a class="app-cell" href="{{ org_url }}/{{ app.name }}" target="_blank" rel="noopener noreferrer">
-              <img src="{{ url_for('static', filename=app_icons[app.name]) }}" alt="" width="64" height="64" loading="lazy" />
-              <span class="app-name">{{ app.title }}</span>
-              <span class="app-kind">{{ kinds.get(app.name, "") }} · v{{ app.version }}</span>
+            <a class="app-cell" href="{{ org_url }}/{{ item.name }}" target="_blank" rel="noopener noreferrer">
+              <img src="{{ url_for('static', filename=app_icons[item.name]) }}" alt="" width="64" height="64" loading="lazy" />
+              <span class="app-name">{{ item.title }}</span>
+              {% if group.id == "nightly" %}
+              <span class="app-kind">{{ kinds.get(item.name, "") }} · nightly build of v{{ item.version.split("-")[0] }}</span>
+              {% else %}
+              <span class="app-kind">{{ kinds.get(item.name, "") }} · v{{ item.version }}</span>
+              {% endif %}
             </a>
           </li>
-          {% endfor %}
-        </ul>
-        <h3 class="app-group-title">Not hosted yet</h3>
-        <ul class="app-grid app-grid-off">
-          {% for app in not_hosted_apps %}
-          <li>
-            <div class="app-cell" title="{{ app.reason }}">
-              <img src="{{ url_for('static', filename=app_icons[app.name]) }}" alt="" width="64" height="64" loading="lazy" />
-              <a class="app-name" href="{{ org_url }}/{{ app.name }}" target="_blank" rel="noopener noreferrer">{{ app.title }}</a>
-              <span class="app-kind">{{ app.short }}</span>
+          {% elif item.card == "off" %}
+          <li class="is-unhosted">
+            <div class="app-cell" title="{{ item.reason }}">
+              <img src="{{ url_for('static', filename=app_icons[item.name]) }}" alt="" width="64" height="64" loading="lazy" />
+              <a class="app-name" href="{{ org_url }}/{{ item.name }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+              <span class="app-kind">{{ item.short }}</span>
               <span class="app-prs">
-                {% for pr in app.pr_links %}<a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ app.title }} {{ pr.kind }} {{ pr.number }}">#{{ pr.number }}</a>{% endfor %}
+                {% for pr in item.pr_links %}<a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} {{ pr.kind }} {{ pr.number }}">#{{ pr.number }}</a>{% endfor %}
               </span>
             </div>
           </li>
-          {% endfor %}
-        </ul>
-        <h3 class="app-group-title">Other projects and tools</h3>
-        <ul class="app-grid">
-          {% for project in related_projects %}
+          {% else %}
           <li>
             <div class="app-cell">
-              <img src="{{ url_for('static', filename=app_icons[project.name]) }}" alt="" width="64" height="64" loading="lazy" />
-              <a class="app-name" href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer">{{ project.title }}</a>
-              <span class="app-kind">{{ project.status }}</span>
+              <img src="{{ url_for('static', filename=app_icons[item.name]) }}" alt="" width="64" height="64" loading="lazy" />
+              <a class="app-name" href="{{ item.repo_url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+              <span class="app-kind">{{ item.status }}</span>
               <span class="app-prs">
-                {% for pr in project.pr_links %}<a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ project.title }} {{ pr.kind }} {{ pr.number }}">#{{ pr.number }}</a>{% endfor %}
-                <a href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ project.title }} source repository">Source</a>
-                <a href="{{ project.releases_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ project.title }} releases">Releases</a>
+                {% for pr in item.pr_links %}<a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} {{ pr.kind }} {{ pr.number }}">#{{ pr.number }}</a>{% endfor %}
+                <a href="{{ item.repo_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} source repository">Source</a>
+                <a href="{{ item.releases_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title }} releases">Releases</a>
               </span>
             </div>
           </li>
+          {% endif %}
           {% endfor %}
         </ul>
-        <p class="app-kind">These are separate from the official hosted Craft apps. BridgeCraft doesn't host them yet; the pull requests on LoopCraft and SolidCraft are my work towards that.</p>
+        {% endfor %}
+        <p class="app-kind">The last three groups aren't hosted yet. The pull requests on LoopCraft and SolidCraft are my work towards hosting them.</p>
       </section>
 
       <section class="section" id="limits">
@@ -247,8 +248,9 @@
             <h3>Not every Craft app is here</h3>
             <p>
               FilmCraft, LightCraft, GridCraft, StencilCraft and Craft Anything aren't hosted
-              yet. GridCraft, StencilCraft and Craft Anything have folder locks merged and are waiting
-              for their next releases; FilmCraft and LightCraft are in review upstream,
+              yet. GridCraft, StencilCraft and Craft Anything have folder locks merged. GridCraft and
+              StencilCraft's nightly builds include theirs, but those builds don't ship the command-line
+              build I host, so they wait for a release. FilmCraft and LightCraft are in review upstream,
               linked under <a href="#apps">the apps</a>. The
               <a href="{{ url_for('status_page') }}">status page</a> shows what's running now.
             </p>
