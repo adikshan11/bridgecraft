@@ -149,9 +149,9 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
         names = {group["id"]: [card["name"] for card in group["cards"]] for group in groups}
         self.assertEqual(names["hosted"], ["wordcraft"])
         self.assertEqual(names["nightly"], ["gridcraft"])
-        self.assertEqual(names["review"], ["filmcraft", "lightcraft", "loopcraft", "solidcraft"])
+        self.assertEqual(names["review"], ["filmcraft", "lightcraft", "loopcraft"])
         self.assertEqual(names["waiting"], ["gridcraft", "stencilcraft", "craft-anything"])
-        self.assertEqual(names["other"], ["craft-launcher", "fontcraft", "boxcraft", "mailcraft"])
+        self.assertEqual(names["other"], ["craft-launcher", "fontcraft", "boxcraft", "solidcraft", "mailcraft"])
         # A group with no cards is left out of the page.
         without_nightly = site_groups(hosted[:1], NOT_HOSTED_APPS, RELATED_PROJECTS)
         self.assertNotIn("Hosted, nightly build", [group["title"] for group in without_nightly])
@@ -222,7 +222,8 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(name, APP_ICONS)
             self.assertIn(f"/static/app-icons/{name}.png".encode(), response.data)
         self.assertIn(b'href="https://github.com/storytold/loopcraft/pull/700"', response.data)
-        self.assertIn(b'href="https://github.com/Tangency-Labs/SolidCraft/pull/44817"', response.data)
+        # SolidCraft closed its pull request, so its card links no open work.
+        self.assertNotIn(b"SolidCraft/pull/44817", response.data)
         self.assertIn(b"/static/site.js", response.data)
         self.assertIn(b'href="/status"', response.data)
         # One example from every hosted app, made by the apps themselves.
