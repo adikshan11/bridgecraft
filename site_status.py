@@ -29,7 +29,7 @@ NOT_HOSTED_APPS = [
     {"name": "lightcraft", "title": "LightCraft", "short": "Folder lock in review", "reason": _NO_LOCK,
      "prs": [3744], "group": "review"},
     {"name": "gridcraft", "title": "GridCraft", "short": "No Linux build with the lock until the next release", "group": "waiting",
-     "reason": "Its folder lock merged after v0.20.0, and fail-closed startup is in review. Its nightly builds have the lock, "
+     "reason": "Its folder lock and fail-closed startup merged after v0.20.0. Its nightly builds have the lock, "
                "but they don't include the command-line build I'd host. I'll host it once a release ships one.",
      "prs": [2739, 6090]},
     {"name": "stencilcraft", "title": "StencilCraft", "short": "No Linux build with the lock until the next release", "group": "waiting",
@@ -37,8 +37,8 @@ NOT_HOSTED_APPS = [
                "command-line build I'd host. I'll host it once a release ships one.",
      "prs": [332]},
     {"name": "craft-anything", "title": "Craft Anything", "short": "Waiting for next release", "group": "waiting",
-     "reason": "Its folder lock merged after v0.7.0. It also runs commands, installs tools and opens websites, "
-               "so I'll test it once the next release ships.",
+     "reason": "Its folder lock merged after v0.7.0 and is in v0.8.0, which is still a pre-release. It also runs commands, "
+               "installs tools and opens websites, so I'll test it once a stable release has the lock.",
      "prs": [3395], "issues": [833]},
 ]
 for _app in NOT_HOSTED_APPS:
@@ -87,13 +87,11 @@ RELATED_PROJECTS = [
     },
     {
         "name": "solidcraft",
-        "group": "review",
+        "group": "other",
         "title": "SolidCraft",
-        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.77.0; folder lock in review",
+        "status": "Independent parametric 3D CAD by Tangency Labs · latest stable v0.78.0",
         "repo_url": "https://github.com/Tangency-Labs/SolidCraft",
-        "pr_links": [
-            {"number": 44817, "kind": "pull request", "url": "https://github.com/Tangency-Labs/SolidCraft/pull/44817"},
-        ],
+        "pr_links": [],
     },
     {
         "name": "mailcraft",
